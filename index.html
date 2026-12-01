@@ -1010,6 +1010,7 @@
     peCatalogo: {},                // codigo -> {descricao, embalagem, caixasPorPallet, hlPorCaixa} — politicaEstoqueCatalogo/atual
     peLeadTime: { porCodigo:{}, fabricas:{} }, // politicaEstoqueLeadTime/atual
     duziaSet: (function(){ var m={}; ["972","978","982","988","2006","2532","2538","2546","3733","16480","20329","20530","23186","24819","26754","29700","32749","33857","36241"].forEach(function(c){ m[c]=1; }); return m; })(),  // padrão embutido; a lista salva em config/duzia substitui quando carregar
+    vendaDiasMin: 7,               // virada de mês: usa venda do mês anterior até o mês atual ter este nº de dias com venda
     duziaSetOld: {},                 // codigo -> 1 (produto em dúzia) — config/duzia
     abastPowerList: {},           // codigo -> % extra de estoque objetivo (Power List) — abastPowerList/atual
     peLeadTimeManual: {},          // codigo -> fabricaCode (atribuído manualmente p/ quem não tem Lead Time direto) — politicaEstoqueLeadTimeManual/atual
@@ -8308,11 +8309,26 @@
   // Mês da contagem: Farol semanal = data da contagem ativa da base; Farol diário = data do arquivo.
   function vdPkSemanal(base){
     var a = vencActiveSnapshots(state.farolDataRef), d = a[base] && a[base].dataContagem;
-    return (typeof d==="string" && /^\d{4}-\d{2}/.test(d)) ? d.slice(0,7) : vdMesAtualPk();
+    return vdPkRegra(base, (typeof d==="string" && /^\d{4}-\d{2}/.test(d)) ? d.slice(0,7) : vdMesAtualPk());
   }
   function vdPkDiario(base){
     var doc = state.farolDiarioPorBase[base], d = doc && doc.dataArquivo;
-    return (typeof d==="string" && /^\d{4}-\d{2}/.test(d)) ? d.slice(0,7) : vdMesAtualPk();
+    return vdPkRegra(base, (typeof d==="string" && /^\d{4}-\d{2}/.test(d)) ? d.slice(0,7) : vdMesAtualPk());
+  }
+  // Virada de mês: enquanto o mês ainda tem menos de 7 dias de venda (state.vendaDiasMin), a venda/dia
+  // usa o MÊS ANTERIOR; depois da 1ª semana de venda passa para o mês corrente.
+  function vdPkRegra(base, pk){
+    var doc = state.peVendaPorBase[base], min = state.vendaDiasMin || 7;
+    if (!doc || !doc.porCodigo) return pk;
+    var dv = doc.diasComVendaMensal && doc.diasComVendaMensal[pk];
+    if (dv == null){  // sem contagem de dias: conta pela venda existente no mês
+      var temVenda = Object.keys(doc.porCodigo).some(function(c){ return ((doc.porCodigo[c].mensal||{})[pk]||0) > 0; });
+      if (!temVenda) dv = 0; else return pk;
+    }
+    if (dv >= min) return pk;
+    var p = pk.split("-"), ant = new Date(+p[0], +p[1]-2, 1), apk = ant.getFullYear()+"-"+String(ant.getMonth()+1).padStart(2,"0");
+    var temAnt = Object.keys(doc.porCodigo).some(function(c){ return ((doc.porCodigo[c].mensal||{})[apk]||0) > 0; });
+    return temAnt ? apk : pk;
   }
   // Venda/dia (hL) = venda do mês do produto ÷ dias com venda da BASE nesse mês (PE Oficial).
   // Sem a contagem de dias (PE Oficial antigo), cai em dias úteis seg–sex do mês (até hoje se for o mês corrente).
