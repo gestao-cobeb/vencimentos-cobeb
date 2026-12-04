@@ -9670,9 +9670,9 @@
     var pills = BASES.map(function(b){ return '<button class="pill'+(sel===b?" active":"")+'" data-ocb="'+esc(b)+'">'+esc(b)+'</button>'; }).join("");
     var C = ocCalc(sel), tot = BASES.map(function(b){ return ocCalc(b); });
     function kpi(l,v,s,t){ return '<div class="kpi'+(t?" tone-"+t:"")+'"><div class="label">'+esc(l)+'</div><div class="value tabular">'+v+'</div>'+(s?'<div class="sub">'+esc(s)+'</div>':'')+'</div>'; }
-    var linhasBase = BASES.map(function(b, i){ var c = tot[i]; return '<tr><td><b>'+esc(b)+'</b></td><td class="num tabular">'+fmtInt(c.p.cap)+'</td><td class="num tabular" style="font-weight:700;">'+(c.capHl?fmtNum(c.capHl,0):'—')+'</td><td class="num tabular">'+(c.capHl&&c.p.cap?fmtNum(c.capHl/c.p.cap,1):'—')+'</td><td>'+(c.p.mesRef?abastPeriodoLabel(c.p.mesRef):'<span class="chip chip-warning">sem mês</span>')+'</td></tr>'; }).join("");
-    var linhasCurva = OC_CURVAS.map(function(c){ var x = C.porCurva[c]; return '<tr><td><b>'+c+'</b></td><td class="num tabular">'+fmtInt(x.cap)+'</td><td class="num tabular">'+fmtInt(x.n)+'</td><td class="num tabular" style="font-weight:700;">'+(x.capHl?fmtNum(x.capHl,0):'—')+'</td><td class="num tabular">'+(x.capHl&&x.cap?fmtNum(x.capHl/x.cap,1):'—')+'</td></tr>'; }).join("");
-    var linhasSku = C.validos.slice(0,300).map(function(x){ return '<tr><td class="tabular">'+esc(x.codigo)+'</td><td class="desc-cell"><div>'+esc(x.descricao)+'</div></td><td style="text-align:center;"><span class="chip chip-neutral">'+x.curva+'</span></td><td class="num tabular">'+fmtNum(x.pal,1)+'</td><td class="num tabular">'+fmtNum(x.pesoCurva*100,2)+'%</td><td class="num tabular" style="font-weight:700;">'+fmtNum(x.capPal,1)+'</td><td class="num tabular">'+fmtNum(x.hlPal,2)+'</td><td class="num tabular" style="font-weight:700;">'+fmtNum(x.capHl,1)+'</td></tr>'; }).join("");
+    var linhasBase = BASES.map(function(b, i){ var c = tot[i]; return '<tr><td><b>'+esc(b)+'</b></td><td class="num tabular">'+fmtInt(c.p.cap)+'</td><td class="num tabular" style="font-weight:700;" title="'+esc("Capacidade em HL = Σ SKUs (capacidade em paletes × HL por palete), usando a Política de "+(c.p.mesRef?abastPeriodoLabel(c.p.mesRef):"—"))+'">'+(c.capHl?fmtNum(c.capHl,0):'—')+'</td><td class="num tabular">'+(c.capHl&&c.p.cap?fmtNum(c.capHl/c.p.cap,1):'—')+'</td><td>'+(c.p.mesRef?abastPeriodoLabel(c.p.mesRef):'<span class="chip chip-warning">sem mês</span>')+'</td></tr>'; }).join("");
+    var linhasCurva = OC_CURVAS.map(function(c){ var x = C.porCurva[c]; return '<tr><td><b>'+c+'</b></td><td class="num tabular" title="'+esc(ocCapCurvaLinha(sel, C, c))+'">'+fmtInt(x.cap)+'</td><td class="num tabular">'+fmtInt(x.n)+'</td><td class="num tabular" style="font-weight:700;" title="'+esc("Capacidade da curva em HL = Σ dos SKUs da curva (capacidade em paletes × HL por palete) = "+fmtNum(x.capHl,1))+'">'+(x.capHl?fmtNum(x.capHl,0):'—')+'</td><td class="num tabular">'+(x.capHl&&x.cap?fmtNum(x.capHl/x.cap,1):'—')+'</td></tr>'; }).join("");
+    var linhasSku = C.validos.slice(0,300).map(function(x){ return '<tr><td class="tabular">'+esc(x.codigo)+'</td><td class="desc-cell"><div>'+esc(x.descricao)+'</div></td><td style="text-align:center;"><span class="chip chip-neutral">'+x.curva+'</span></td><td class="num tabular">'+fmtNum(x.pal,1)+'</td><td class="num tabular">'+fmtNum(x.pesoCurva*100,2)+'%</td><td class="num tabular" style="font-weight:700;" title="'+esc(ocCapTexto([ocCapDet(sel, C, x)]))+'">'+fmtNum(x.capPal,1)+'</td><td class="num tabular">'+fmtNum(x.hlPal,2)+'</td><td class="num tabular" style="font-weight:700;" title="'+esc(ocCapTexto([ocCapDet(sel, C, x)]))+'">'+fmtNum(x.capHl,1)+'</td></tr>'; }).join("");
     res.innerHTML = '<div class="section-title" style="margin-top:6px;">Capacidade em HL</div>' +
       '<div class="table-wrap compact"><table><thead><tr><th>Filial</th><th class="num">Capacidade (paletes)</th><th class="num">Capacidade (HL)</th><th class="num">HL / palete</th><th>Mês de referência</th></tr></thead><tbody>'+linhasBase+'</tbody></table></div>' +
       '<div style="margin:14px 0 8px;" class="vz-grp"><span class="t">Detalhar filial</span><div>'+pills+'</div></div>' +
@@ -9978,7 +9978,7 @@
   // linhas por SKU: real (média dos dias escolhidos) × capacidade (Capacidade/Parâmetros) × política do mês
   function ocSkuRows(X){
     var V = X.V, met = X.met, curvas = buildCurvaRankingPeOficial(), mes = X.dias[0].slice(0,7), polOk = peMesesAlvoDisponiveis().indexOf(mes)>=0, map = {};
-    function R(c){ return map[c] || (map[c] = { codigo:c, descricao:"", emb:"", curva:null, rPal:0, rHl:0, cPal:0, cHl:0, pPal:0, pHl:0 }); }
+    function R(c){ return map[c] || (map[c] = { codigo:c, descricao:"", emb:"", curva:null, rPal:0, rHl:0, cPal:0, cHl:0, pPal:0, pHl:0, det:[] }); }
     X.bs.forEach(function(b){
       var C = ocCalc(b), cm = curvas[b] || {}, docs = X.dias.map(function(d){ return state.ocDias[ocIdDia(b,d)]; }).filter(Boolean), nd = docs.length;
       if (!nd) return;
@@ -9989,7 +9989,7 @@
         if (cat.hlPorCaixa>0) r.rHl += it.q*cat.hlPorCaixa*fz/nd;
         if (!r.curva && cm[it.c]) r.curva = cm[it.c];
       }); });
-      C.validos.forEach(function(x){ var r = R(x.codigo); r.cPal += x.capPal; r.cHl += x.capHl; if (!r.curva) r.curva = x.curva; });
+      C.validos.forEach(function(x){ var r = R(x.codigo); r.cPal += x.capPal; r.cHl += x.capHl; if (!r.curva) r.curva = x.curva; r.det.push(ocCapDet(b, C, x)); });
       var pl = polOk ? ocPalMes(b, mes) : C.validos.map(function(x){ return { codigo:x.codigo, pal:x.pal, hlPal:x.hlPal }; });
       pl.forEach(function(x){ if (!(x.pal>0)) return; var r = R(x.codigo); r.pPal += x.pal; if (x.hlPal) r.pHl += x.pal*x.hlPal; });
     });
@@ -10028,13 +10028,47 @@
       return '<tr class="oc-row" data-ocsku="'+esc(x.codigo)+'"><td class="num tabular">'+(i+1)+'</td><td class="tabular">'+esc(x.codigo)+'</td><td class="desc-cell"><div>'+esc(x.descricao)+'</div><div style="font-size:11px; color:var(--text-muted);">'+esc(x.emb)+'</div></td><td style="text-align:center;"><span class="chip chip-neutral">'+(x.curva||"—")+'</span></td>' +
         '<td class="num tabular" style="font-weight:700;">'+ocF(x.real)+'</td><td class="num tabular">'+fmtNum(x.real/tot*100,1)+'%</td>' +
         '<td><div style="display:flex; align-items:center; gap:8px;"><span class="tabular" style="min-width:38px;">'+fmtNum(acum,0)+'%</span><div class="vz-bar" style="flex:1;"><i style="width:'+Math.min(100,acum).toFixed(0)+'%; background:#2f6fd6;"></i></div></div></td>' +
-        '<td class="num tabular">'+(x.cap>0?ocF(x.cap):"—")+'</td><td class="num tabular" style="font-weight:800; color:'+OC_COR[x.sit]+';">'+(x.pct==null?"—":fmtNum(x.pct,0)+"%")+'</td></tr>'; }).join("");
+        '<td class="num tabular" title="'+esc(ocCapTexto(x.det))+'">'+(x.cap>0?ocF(x.cap):"—")+'</td><td class="num tabular" style="font-weight:800; color:'+OC_COR[x.sit]+';" title="'+esc(ocPctTexto(x, X.un))+'">'+(x.pct==null?"—":fmtNum(x.pct,0)+"%")+'</td></tr>'; }).join("");
     return '<div class="card card-pad" style="margin-top:14px; border:2px solid var(--accent-soft-border);"><div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;"><div class="section-title" style="margin:0;">Pareto — '+titulo+'</div><span class="chip chip-neutral">'+fmtNum(tot,0)+' '+X.un+' · '+n+' SKUs</span>'+(totCap>0?'<span class="chip chip-neutral">capacidade '+fmtNum(totCap,0)+' · '+fmtNum(tot/totCap*100,0)+'%</span>':'')+'<span style="flex:1"></span><button class="btn btn-sm" '+fecharAttr+'="1">Fechar</button></div>' +
       '<div class="section-sub" style="margin:4px 0 8px;">Os '+Math.min(25,n)+' SKUs que mais ocupam espaço (clique num SKU para ver a evolução dele no mês).</div>' +
       '<div class="table-wrap compact" style="max-height:520px;"><table><thead><tr><th class="num">#</th><th>SKU</th><th>Produto</th><th style="text-align:center;">Curva</th><th class="num">Real ('+X.un+')</th><th class="num">% do grupo</th><th>% acumulado</th><th class="num">Capacidade</th><th class="num">% ocup.</th></tr></thead><tbody>'+body+'</tbody></table></div></div>';
   }
   function ocIrSku(code){ state.ocView.sku = code; switchTab("ocSku"); }
 
+
+  // ---- Textos de "como foi calculada" a capacidade (com os números reais), para o mouse
+  function ocCapDet(b, C, x){
+    var pc = C.porCurva[x.curva] || {}, somaPol = OC_CURVAS.reduce(function(t,c){ return t+(C.porCurva[c].pal||0); },0);
+    return { base:b, curva:x.curva, auto:!!C.p.auto, capTotal:C.p.cap, somaPol:somaPol, mesRef:C.p.mesRef, capCurva:pc.cap||0, polCurva:pc.pal||0, polSku:x.pal, peso:x.pesoCurva, capPal:x.capPal, hlPal:x.hlPal, capHl:x.capHl };
+  }
+  function ocCapCurvaLinha(b, C, c){
+    var pc = C.porCurva[c]; if (!pc) return "";
+    var o = "Curva "+c+": ";
+    if (C.p.auto){ var somaPol = OC_CURVAS.reduce(function(t,k){ return t+C.porCurva[k].pal; },0); o += "automática = capacidade total "+fmtNum(C.p.cap,0)+" × ("+fmtNum(pc.pal,1)+" ÷ "+fmtNum(somaPol,1)+" paletes de política"+(C.p.mesRef?" em "+abastPeriodoLabel(C.p.mesRef):"")+") = "+fmtNum(pc.cap,1)+" paletes"; }
+    else o += "valor digitado na aba Capacidade = "+fmtNum(pc.cap,1)+" paletes";
+    return o;
+  }
+  function ocCapTexto(dets){
+    if (!dets || !dets.length) return "Sem capacidade calculada para este SKU (sem política, curva ou paletização no catálogo).";
+    var tp = 0, th = 0;
+    var linhas = dets.map(function(d){
+      tp += d.capPal; th += d.capHl;
+      var cur = d.auto ? "automática = total "+fmtNum(d.capTotal,0)+" × ("+fmtNum(d.polCurva,1)+" ÷ "+fmtNum(d.somaPol,1)+") = "+fmtNum(d.capCurva,1) : "digitada = "+fmtNum(d.capCurva,1);
+      return d.base+" · Curva "+d.curva+"\n"+
+        "1) Capacidade da curva ("+cur+" paletes)\n"+
+        "2) Peso do SKU na curva = política do SKU "+fmtNum(d.polSku,2)+" ÷ política da curva "+fmtNum(d.polCurva,1)+" = "+fmtNum(d.peso*100,2)+"%"+(d.mesRef?" (Política de "+abastPeriodoLabel(d.mesRef)+")":"")+"\n"+
+        "3) Capacidade em paletes = "+fmtNum(d.peso*100,2)+"% × "+fmtNum(d.capCurva,1)+" = "+fmtNum(d.capPal,2)+"\n"+
+        "4) Capacidade em HL = "+fmtNum(d.capPal,2)+" paletes × "+fmtNum(d.hlPal,3)+" HL/palete = "+fmtNum(d.capHl,2);
+    });
+    return linhas.join("\n\n")+(dets.length>1 ? "\n\nTotal das filiais: "+fmtNum(tp,2)+" paletes · "+fmtNum(th,2)+" HL" : "");
+  }
+  function ocPolTexto(x, D){
+    if (!(x.pol>0)) return "Sem política para este SKU neste mês (sem venda projetada, lead time ou paletização).";
+    return "Política (objetivo) do SKU em "+abastPeriodoLabel(D.mes)+(D.polOk?"":" — sem política deste mês, usando o mês de referência")+":\nMínimo (estoque de segurança) + venda/dia × lead time, convertido em paletes/HL.\nPaletes: "+fmtNum(x.pPal,2)+" · HL: "+fmtNum(x.pHl,2);
+  }
+  function ocPctTexto(x, un){
+    return x.cap>0 ? "Ocupação = real ÷ capacidade = "+fmtNum(x.real,2)+" ÷ "+fmtNum(x.cap,2)+" "+un+" = "+fmtNum(x.pct,1)+"%" : "Sem capacidade para calcular a ocupação.";
+  }
   // ---- Dicas (aparecem ao passar o mouse) explicando como cada número é calculado
   var OC_TIPS = {
     geral: [
@@ -10156,7 +10190,7 @@
     var donutC = ocDonut(cvArr.map(function(x){ return { k:x.c, v:x.real, color:ccor[x.c], l:"Curva "+x.c }; }), [X.un, fmtNum(totReal,0)], "data-occv");
     var maxB = Math.max.apply(null, cvArr.map(function(x){ return Math.max(x.real, x.cap); }).concat([1]));
     var barsC = cvArr.map(function(x){ var p = x.cap>0 ? x.real/x.cap*100 : null;
-      return '<div class="oc-row" data-occv="'+x.c+'" title="Curva '+x.c+': real = soma do estoque dos SKUs da curva; capacidade = capacidade da filial × % de paletes da curva na Política do mês de referência (ou o valor digitado). % = real ÷ capacidade. Clique para abrir o Pareto." style="padding:10px 8px; border-bottom:1px solid var(--border);'+(V.drill && V.drill.t==="curva" && V.drill.v===x.c ? ' background:var(--accent-soft);':'')+'"><div style="display:flex; align-items:baseline; gap:10px;"><span style="display:inline-block; width:14px; height:14px; border-radius:3px; background:'+ccor[x.c]+';"></span><b style="font-size:18px;">Curva '+x.c+'</b><span class="section-sub">'+fmtInt(x.n)+' SKUs · '+fmtNum(totReal?x.real/totReal*100:0,1)+'% do estoque</span><span style="flex:1"></span><b style="font-size:20px; color:'+colr(p)+';">'+(p==null?"sem capacidade":fmtNum(p,1)+"%")+'</b></div>' +
+      return '<div class="oc-row" data-occv="'+x.c+'" title="'+esc("Curva "+x.c+": real = soma do estoque dos SKUs da curva ("+fmtNum(x.real,1)+" "+X.un+").\nCapacidade ("+X.un+") = soma da capacidade dos SKUs da curva = "+fmtNum(x.cap,1)+".\n"+X.bs.map(function(b){ var Cb = ocCalc(b); return b+" — "+ocCapCurvaLinha(b, Cb, x.c); }).join("\n")+"\n% = real ÷ capacidade. Clique para abrir o Pareto.")+'" style="padding:10px 8px; border-bottom:1px solid var(--border);'+(V.drill && V.drill.t==="curva" && V.drill.v===x.c ? ' background:var(--accent-soft);':'')+'"><div style="display:flex; align-items:baseline; gap:10px;"><span style="display:inline-block; width:14px; height:14px; border-radius:3px; background:'+ccor[x.c]+';"></span><b style="font-size:18px;">Curva '+x.c+'</b><span class="section-sub">'+fmtInt(x.n)+' SKUs · '+fmtNum(totReal?x.real/totReal*100:0,1)+'% do estoque</span><span style="flex:1"></span><b style="font-size:20px; color:'+colr(p)+';">'+(p==null?"sem capacidade":fmtNum(p,1)+"%")+'</b></div>' +
         '<div style="margin-top:6px; display:grid; grid-template-columns:70px 1fr 90px; gap:6px; align-items:center; font-size:12px;"><span>Real</span><div class="vz-bar" style="height:12px;"><i style="width:'+(x.real/maxB*100).toFixed(1)+'%; background:'+colr(p)+';"></i></div><b class="tabular" style="text-align:right;">'+fmtNum(x.real,0)+'</b>' +
         '<span>Capacidade</span><div class="vz-bar" style="height:12px;"><i style="width:'+(x.cap/maxB*100).toFixed(1)+'%; background:#2e9e5a;"></i></div><b class="tabular" style="text-align:right;">'+(x.cap>0?fmtNum(x.cap,0):"—")+'</b></div></div>'; }).join("");
     var embArr = Object.keys(em).map(function(k){ return em[k]; }).filter(function(x){ return x.real>0; }).sort(function(a,b){ return b.real-a.real; });
@@ -10166,7 +10200,7 @@
     var donutE = ocDonut(itemsE, [X.un, fmtNum(totE,0)], "data-ocem");
     var legendaE = itemsE.map(function(x){ return '<div class="oc-row" '+(x.k==="__outros"?'':'data-ocem="'+esc(x.k)+'"')+' style="display:flex; align-items:center; gap:6px; padding:3px 4px; font-size:12px;"><span style="width:11px; height:11px; border-radius:2px; background:'+x.color+';"></span><span style="flex:1;">'+esc(x.l)+'</span><b class="tabular">'+fmtNum(x.v/totE*100,1)+'%</b></div>'; }).join("");
     var tEmb = '<div class="table-wrap compact" style="max-height:440px;"><table><thead><tr><th>Embalagem</th><th class="num">Paletes</th><th class="num">HL</th><th class="num">Capacidade ('+X.un+')</th><th class="num">% ocup.</th><th>% do estoque</th></tr></thead><tbody>'+embArr.map(function(x){ var p = x.cap>0 ? x.real/x.cap*100 : null, sel = V.drill && V.drill.t==="emb" && V.drill.v===x.e;
-      return '<tr class="oc-row'+(sel?' sel':'')+'" data-ocem="'+esc(x.e)+'"><td>'+esc(x.e)+'</td><td class="num tabular">'+fmtNum(x.pal,0)+'</td><td class="num tabular">'+fmtNum(x.hl,0)+'</td><td class="num tabular">'+(x.cap>0?fmtNum(x.cap,0):"—")+'</td><td class="num tabular" style="font-weight:800; color:'+colr(p)+';">'+(p==null?"—":fmtNum(p,0)+"%")+'</td><td><div style="display:flex; align-items:center; gap:8px;"><span class="tabular" style="min-width:42px;">'+fmtNum(x.real/totE*100,1)+'%</span><div class="vz-bar" style="flex:1;"><i style="width:'+(x.real/embArr[0].real*100).toFixed(0)+'%; background:#2f6fd6;"></i></div></div></td></tr>'; }).join("")+'</tbody></table></div>';
+      return '<tr class="oc-row'+(sel?' sel':'')+'" data-ocem="'+esc(x.e)+'"><td>'+esc(x.e)+'</td><td class="num tabular">'+fmtNum(x.pal,0)+'</td><td class="num tabular">'+fmtNum(x.hl,0)+'</td><td class="num tabular" title="'+esc("Capacidade da embalagem = soma da capacidade dos SKUs dela.\nCapacidade de cada SKU = peso do SKU na curva × capacidade da curva.\nPasse o mouse na capacidade de um SKU (aba SKUs ou Pareto) para ver a conta dele.\nTotal: "+fmtNum(x.cap,1)+" "+X.un)+'">'+(x.cap>0?fmtNum(x.cap,0):"—")+'</td><td class="num tabular" style="font-weight:800; color:'+colr(p)+';" title="'+esc("Ocupação = real ÷ capacidade = "+fmtNum(x.real,1)+" ÷ "+fmtNum(x.cap,1)+" "+X.un)+'">'+(p==null?"—":fmtNum(p,0)+"%")+'</td><td><div style="display:flex; align-items:center; gap:8px;"><span class="tabular" style="min-width:42px;">'+fmtNum(x.real/totE*100,1)+'%</span><div class="vz-bar" style="flex:1;"><i style="width:'+(x.real/embArr[0].real*100).toFixed(0)+'%; background:#2f6fd6;"></i></div></div></td></tr>'; }).join("")+'</tbody></table></div>';
     var drillC = "", drillE = "";
     if (V.drill && V.drill.t==="curva") drillC = ocPareto(X, rows.filter(function(x){ return (x.curva||"—")===V.drill.v; }), "Curva "+V.drill.v, "data-ocfecha");
     if (V.drill && V.drill.t==="emb") drillE = ocPareto(X, rows.filter(function(x){ return x.emb===V.drill.v; }), esc(V.drill.v), "data-ocfecha");
@@ -10228,7 +10262,7 @@
     var LIM = 300;
     var linhas = lista.slice(0,LIM).map(function(x){
       return '<tr class="oc-row'+(V.sku===x.codigo?' sel':'')+'" data-ocsku="'+esc(x.codigo)+'"><td class="tabular">'+esc(x.codigo)+'</td><td class="desc-cell"><div>'+esc(x.descricao)+'</div><div style="font-size:11px; color:var(--text-muted);">'+esc(x.emb)+'</div></td><td style="text-align:center;"><span class="chip chip-neutral">'+(x.curva||"—")+'</span></td>' +
-        '<td class="num tabular" style="font-weight:700;">'+ocF(x.real)+'</td><td class="num tabular">'+(x.cap>0?ocF(x.cap):"—")+'</td><td class="num tabular">'+(x.pol>0?ocF(x.pol):"—")+'</td><td class="num tabular" style="font-weight:800; color:'+OC_COR[x.sit]+';">'+(x.pct==null?"—":fmtNum(x.pct,0)+"%")+'</td><td>'+ocBul(x)+'</td><td><span class="chip" style="background:'+OC_COR[x.sit]+'; color:#fff; white-space:nowrap;">'+OC_SIT[x.sit]+'</span></td></tr>'; }).join("");
+        '<td class="num tabular" style="font-weight:700;">'+ocF(x.real)+'</td><td class="num tabular" title="'+esc(ocCapTexto(x.det))+'">'+(x.cap>0?ocF(x.cap):"—")+'</td><td class="num tabular" title="'+esc(ocPolTexto(x, D))+'">'+(x.pol>0?ocF(x.pol):"—")+'</td><td class="num tabular" style="font-weight:800; color:'+OC_COR[x.sit]+';" title="'+esc(ocPctTexto(x, X.un))+'">'+(x.pct==null?"—":fmtNum(x.pct,0)+"%")+'</td><td>'+ocBul(x)+'</td><td><span class="chip" style="background:'+OC_COR[x.sit]+'; color:#fff; white-space:nowrap;">'+OC_SIT[x.sit]+'</span></td></tr>'; }).join("");
     var pillsSit = [["all","Todas"],["crit","Acima da capacidade"],["warn","Acima da política"],["low","Abaixo da política"],["ok","Dentro"],["none","Sem parâmetro"]].map(function(a){ return '<button class="pill'+(F.sit===a[0]?" active":"")+'" data-ocsit="'+a[0]+'">'+a[1]+'</button>'; }).join("");
     var pillsCv = ["all","A","B","C","—"].map(function(c){ return '<button class="pill'+(F.curva===c?" active":"")+'" data-occvf="'+c+'">'+(c==="all"?"Todas":c)+'</button>'; }).join("");
     var tbl = '<div class="section-title" style="margin:22px 0 8px;">Todos os SKUs</div><div style="display:flex; gap:16px; flex-wrap:wrap; align-items:flex-end;"><div class="vz-grp"><span class="t">Situação</span><div>'+pillsSit+'</div></div><div class="vz-grp"><span class="t">Curva</span><div>'+pillsCv+'</div></div>' +
@@ -10262,6 +10296,7 @@
     var V = X.V, met = X.met, meta = state.ocMeta || 80, serie = ocSerie(X.bs, V.mkt);
     var capPal = 0, capHl = 0; X.bs.forEach(function(b){ var C = ocCalc(b); capPal += C.p.cap; capHl += C.capHl; });
     var cap = met==="pal" ? capPal : capHl, linhas = [];
+    var capTxtAnual = "Capacidade da filial (aba Capacidade), igual em todos os meses.\n"+X.bs.map(function(b){ var Cb = ocCalc(b); return b+": "+fmtNum(Cb.p.cap,0)+" paletes · "+fmtNum(Cb.capHl,0)+" HL (HL = Σ SKUs capacidade em paletes × HL por palete)"; }).join("\n")+"\nTotal: "+fmtNum(capPal,0)+" paletes · "+fmtNum(capHl,0)+" HL";
     for (var m = 1; m<=12; m++){
       var mk = V.ano+"-"+String(m).padStart(2,"0"), ds = serie.filter(function(x){ return x.data.slice(0,7)===mk; }), pol = ocPolMes(X.bs, mk);
       var real = ds.length ? ds.reduce(function(s,x){ return s+(met==="pal"?x.pal:x.hl); },0)/ds.length : null, pico = ds.length ? Math.max.apply(null, ds.map(function(x){ return met==="pal"?x.pal:x.hl; })) : null;
@@ -10288,7 +10323,7 @@
     var pm = (mediaReal!=null && cap>0) ? mediaReal/cap*100 : null;
     var kp = '<div class="kpi-grid" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); margin-top:14px;">'+kpi("Capacidade", fmtNum(cap,0), X.un)+kpi("Real médio do ano", mediaReal==null?"—":fmtNum(mediaReal,0), com.length+" meses com dados")+kpi("Política média", mediaPol==null?"—":fmtNum(mediaPol,0), X.un)+kpi("Ocupação média", pm==null?"—":fmtNum(pm,1)+"%", "real ÷ capacidade", pm==null?"":(pm>100?"critical":(pm>meta?"warning":"good")))+kpi("Meses acima da capacidade", String(linhas.filter(function(l){ return l.pctCap>100; }).length), "de "+com.length, "")+'</div>';
     var tb = '<div class="table-wrap compact" style="margin-top:12px;"><table><thead><tr><th>Mês</th><th class="num">Política ('+X.un+')</th><th class="num">Capacidade</th><th class="num">Real (média)</th><th class="num">Pico no mês</th><th class="num">Real ÷ capacidade</th><th>Ocupação</th><th class="num">Real ÷ política</th><th class="num">Dias acima da capacidade</th></tr></thead><tbody>'+linhas.map(function(l){
-      return '<tr class="oc-row'+(l.mk===V.mes?' sel':'')+'" data-ocmes="'+l.mk+'"><td><b>'+esc(l.lbl)+'</b>'+(l.n?'<span class="section-sub"> · '+l.n+' dias</span>':'')+'</td><td class="num tabular">'+(l.pol==null?"—":fmtNum(l.pol,0))+'</td><td class="num tabular">'+(cap>0?fmtNum(cap,0):"—")+'</td><td class="num tabular" style="font-weight:700;">'+(l.real==null?"—":fmtNum(l.real,0))+'</td><td class="num tabular">'+(l.pico==null?"—":fmtNum(l.pico,0))+'</td><td class="num tabular" style="font-weight:800; color:'+colr(l.pctCap)+';">'+(l.pctCap==null?"—":fmtNum(l.pctCap,1)+"%")+'</td>' +
+      return '<tr class="oc-row'+(l.mk===V.mes?' sel':'')+'" data-ocmes="'+l.mk+'"><td><b>'+esc(l.lbl)+'</b>'+(l.n?'<span class="section-sub"> · '+l.n+' dias</span>':'')+'</td><td class="num tabular">'+(l.pol==null?"—":fmtNum(l.pol,0))+'</td><td class="num tabular" title="'+esc(capTxtAnual)+'">'+(cap>0?fmtNum(cap,0):"—")+'</td><td class="num tabular" style="font-weight:700;">'+(l.real==null?"—":fmtNum(l.real,0))+'</td><td class="num tabular">'+(l.pico==null?"—":fmtNum(l.pico,0))+'</td><td class="num tabular" style="font-weight:800; color:'+colr(l.pctCap)+';">'+(l.pctCap==null?"—":fmtNum(l.pctCap,1)+"%")+'</td>' +
         '<td><div class="vz-bar" style="min-width:120px;"><i style="width:'+Math.min(100,l.pctCap||0).toFixed(0)+'%; background:'+colr(l.pctCap)+';"></i></div></td><td class="num tabular">'+(l.pctPol==null?"—":fmtNum(l.pctPol,0)+"%")+'</td><td class="num tabular">'+(l.n?l.diasAcima:"—")+'</td></tr>'; }).join("")+'</tbody></table></div>';
     function sw(c, t, ln){ return '<span style="display:inline-flex; align-items:center; gap:6px;">'+(ln?'<span style="width:22px; border-top:3px dashed '+c+';"></span>':'<span style="width:14px; height:14px; border-radius:3px; background:'+c+';"></span>')+'<span>'+t+'</span></span>'; }
     var leg = '<div style="display:flex; gap:16px 22px; flex-wrap:wrap; align-items:center; padding:8px 12px; margin-bottom:8px; background:var(--surface-2); border-radius:8px; font-size:13px; font-weight:600;">'+sw("#7a4bd1","Política (objetivo do mês)")+'<span style="color:var(--text-muted);">|</span><span style="color:var(--text-muted); font-weight:700;">Real:</span>'+sw("#2f6fd6","até a meta ("+fmtNum(meta,0)+"%)")+sw("#e0a800","da meta até 100%")+sw("#d64545","acima de 100%")+'<span style="color:var(--text-muted);">|</span>'+sw("#2e9e5a","Capacidade: "+fmtNum(cap,0)+" "+X.un, true)+'</div>';
