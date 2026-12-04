@@ -11102,7 +11102,7 @@ var MC_PADRAO = {"areas": ["Regulador", "Picking RGB", "Picking OW", "Segregaç�
           var tipo; if (/curva/.test(h1)) tipo = "estoque"; else if (/c[aâ]mara|frio/.test(titulo)) tipo = "camara"; else if (/pick/.test(titulo)) tipo = "picking"; else { tipo = prodN===0 ? "picking" : "camara"; }
           if (tipo!=="estoque") prodN++;
           for (var i = hr+1; i < a.length; i++){
-            var e = a[i][k]; if (e==null || String(e).trim()==="") continue; e = String(e).trim().toUpperCase();
+            var e = a[i][k]; if (e==null || String(e).trim()==="") continue; e = mlNormEnd(e);
             if (tipo==="estoque"){ var cv = String(a[i][k+1]||"").trim().toUpperCase(); out.estoque.push({ end:e, curva:cv, cap:mlNum(a[i][k+2]) }); }
             else { var pr = a[i][k+1]; out[tipo].push({ end:e, prod: pr==null ? "" : String(pr).trim().replace(/\.0$/,"") }); }
           }
@@ -11128,7 +11128,8 @@ var MC_PADRAO = {"areas": ["Regulador", "Picking RGB", "Picking OW", "Segregaç�
     var m = String(v).trim().match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/); if (m) return m[3]+"-"+m[2].padStart(2,"0")+"-"+m[1].padStart(2,"0");
     m = String(v).trim().match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? m[0] : "";
   }
-  function mlBaseDe(txt){ var t = String(txt||"").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,""); if (/lagoa/.test(t)) return "Lagoa da Prata"; if (/abaet/.test(t)) return "Abaeté"; if (/par/.test(t) && /minas/.test(t)) return "Pará de Minas"; return ""; }
+  function mlBaseDe(txt){ var t = String(txt||"").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,""); if (/lagoa/.test(t)) return "Lagoa da Prata"; if (/abaet/.test(t)) return "Abaeté"; if ((/par/.test(t) && /minas/.test(t)) || /matriz/.test(t)) return "Pará de Minas"; return ""; }
+  function mlNormEnd(e){ e = String(e||"").trim().toUpperCase(); var m = e.match(/^CF0*(\d+)$/); return m ? "CF"+m[1].padStart(3,"0") : e; }
   function mlParseContagem(file, cb){
     var fr = new FileReader();
     fr.onload = function(){
@@ -11142,9 +11143,9 @@ var MC_PADRAO = {"areas": ["Regulador", "Picking RGB", "Picking OW", "Segregaç�
         var ign = {}; ML_IGN_PAD.forEach(function(e){ ign[e] = 1; }); var L = mlLay(state.ml.ui.base); if (L && L.ignorar) { ign = {}; L.ignorar.forEach(function(e){ ign[String(e).toUpperCase()] = 1; }); }
         var dias = {}, base = "", tot = 0, desc = 0;
         for (var i = hr+1; i < a.length; i++){
-          var row = a[i], e = String(row[cE]||"").trim().toUpperCase(); if (!e) continue; tot++;
+          var row = a[i], e = mlNormEnd(row[cE]); if (!e) continue; tot++;
           if (!base && cA>=0) base = mlBaseDe(row[cA]);
-          if (!/^(PA|PK|CF)/.test(e) || ign[e]){ desc++; continue; }
+          if (!/^(PA|PK|CF|TENDA)/.test(e) || ign[e]){ desc++; continue; }
           var d = mlDataIso(row[cD]); if (!d){ desc++; continue; }
           var cod = String(row[cC]||"").trim().replace(/\.0$/,""), q = mlNum(row[cQ]), u = String(row[cU]||"").trim().toUpperCase(); if (!cod) continue;
           (dias[d] = dias[d] || []).push([e, cod, q, u]);
@@ -11178,7 +11179,7 @@ var MC_PADRAO = {"areas": ["Regulador", "Picking RGB", "Picking OW", "Segregaç�
     host.innerHTML = '<div style="display:flex; gap:20px; flex-wrap:wrap; align-items:flex-end;"><div class="vz-grp"><span class="t">Filial</span><div>'+BASES.map(function(b){ return '<button class="pill'+(base===b?" active":"")+'" data-mlb="'+esc(b)+'">'+esc(b)+'</button>'; }).join("")+'</div></div></div>' +
       '<div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(320px,1fr)); gap:16px; margin-top:16px;">' +
       '<div class="card card-pad"><div class="section-title" style="margin:0;">1 · Layout de endereços</div><div class="section-sub" style="margin:4px 0 10px;">Planilha com 3 blocos lado a lado: <b>Estoque</b> (Endereço, Curva, Capacidade), <b>Picking</b> e <b>Câmara Fria</b> (Endereço, Produto). Mesmo formato para as 3 filiais.</div><div style="display:flex; gap:8px; flex-wrap:wrap;"><button class="btn" id="mlModelo">⬇ Baixar modelo</button><button class="btn" id="mlLayAtual">⬇ Exportar cadastro atual</button><label class="btn btn-primary" style="cursor:pointer;">⬆ Importar layout<input type="file" id="mlLayFile" accept=".xlsx,.xls" style="display:none;"></label></div><div id="mlLayMsg" class="section-sub" style="margin-top:8px;"></div></div>' +
-      '<div class="card card-pad"><div class="section-title" style="margin:0;">2 · Contagem diária</div><div class="section-sub" style="margin:4px 0 10px;">Mesma planilha de contagem do estoque (Armazém, Endereço, Data Contagem, Código Item, Quantidade e Unidade). Só entram endereços PA, PK e CF; cada dia da planilha vira um dia de análise.</div><label class="btn btn-primary" style="cursor:pointer;">⬆ Importar contagem<input type="file" id="mlCntFile" accept=".xlsx,.xls" style="display:none;"></label><div id="mlCntMsg" class="section-sub" style="margin-top:8px;"></div></div></div>' + imp +
+      '<div class="card card-pad"><div class="section-title" style="margin:0;">2 · Contagem diária</div><div class="section-sub" style="margin:4px 0 10px;">Mesma planilha de contagem do estoque (Armazém, Endereço, Data Contagem, Código Item, Quantidade e Unidade). Só entram endereços PA, PK, CF e Tenda (Marketplace, Repack, Devolução e PNC ficam de fora); cada dia da planilha vira um dia de análise.</div><label class="btn btn-primary" style="cursor:pointer;">⬆ Importar contagem<input type="file" id="mlCntFile" accept=".xlsx,.xls" style="display:none;"></label><div id="mlCntMsg" class="section-sub" style="margin-top:8px;"></div></div></div>' + imp +
       '<div class="card card-pad" style="margin-top:16px;"><div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;"><div class="section-title" style="margin:0;">Cadastro de endereços — '+esc(base)+'</div><span style="flex:1"></span>'+secBtn("est","Estoque",L.estoque.length)+secBtn("pk","Picking",L.picking.length)+secBtn("cf","Câmara Fria",L.camara.length)+'</div>' +
       '<div class="section-sub" style="margin:6px 0;">'+(sec==="est" ? 'Capacidade total cadastrada: <b>'+fmtNum(capTot,0)+' paletes</b>. ' : '')+'Células amarelas são editáveis. Lembre de clicar em <b>Salvar cadastro</b>.</div>' +
       '<div style="display:flex; gap:8px; flex-wrap:wrap; align-items:flex-end; margin-bottom:8px;"><div class="field editable" style="margin:0;"><label>Buscar</label><input type="text" id="mlPBusca" value="'+esc(P.busca)+'"></div><button class="btn" id="mlAdd">+ Novo endereço</button><button class="btn btn-primary" id="mlSalvar">💾 Salvar cadastro</button><span id="mlSalvMsg" class="section-sub"></span></div>' +
@@ -11204,7 +11205,7 @@ var MC_PADRAO = {"areas": ["Regulador", "Picking RGB", "Picking OW", "Segregaç�
       if (err){ $("mlLayMsg").textContent = err; return; }
       out.ignorar = L.ignorar; P.draft = out; P.draftBase = base; mlSalvarLay(base, out).then(function(){ renderMlParam(); var m = $("mlLayMsg"); if (m) m.textContent = "Importado e salvo: "+out.estoque.length+" estoque · "+out.picking.length+" picking · "+out.camara.length+" câmara."; }).catch(function(e){ $("mlLayMsg").textContent = "Erro: "+(e && e.message || e); });
     }); });
-    $("mlCntFile").addEventListener("change", function(){ var f = this.files[0]; if (!f) return; mlParseContagem(f, function(err, out){ if (err){ $("mlCntMsg").textContent = err; return; } if (!Object.keys(out.dias).length){ $("mlCntMsg").textContent = "Nenhuma linha PA/PK/CF encontrada."; return; } P.imp = out; renderMlParam(); }); });
+    $("mlCntFile").addEventListener("change", function(){ var f = this.files[0]; if (!f) return; mlParseContagem(f, function(err, out){ if (err){ $("mlCntMsg").textContent = err; return; } if (!Object.keys(out.dias).length){ $("mlCntMsg").textContent = "Nenhuma linha de endereço do layout encontrada."; return; } P.imp = out; renderMlParam(); }); });
     var ok = $("mlImpOk"); if (ok){ ok.addEventListener("click", function(){
       var b = $("mlImpBase").value, ds = Object.keys(P.imp.dias), ps = ds.map(function(d){ return db.doc("layoutContagemDia/"+mlSlug(b)+"-"+d).set({ base:b, data:d, t:P.imp.dias[d], atualizadoEm:new Date().toISOString() }); });
       Promise.all(ps).then(function(){ U.base = b; P.imp = null; avisoTela(ds.length+" dia(s) importado(s) em "+b+"."); renderMlParam(); }).catch(function(e){ avisoTela("Erro ao importar: "+(e && e.message || e)); });
