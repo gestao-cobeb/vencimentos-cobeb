@@ -9804,6 +9804,31 @@
     cfg.labels.forEach(function(l,i){ var cx = pl+gW*i+gW/2; if (n>24 && i%2) return; s += '<text x="'+cx+'" y="'+(H-10)+'" font-size="11" text-anchor="middle" fill="var(--text-muted)">'+esc(l)+'</text>'; });
     return s + '</svg>';
   }
+  // Conferência: planilha SKU a SKU de um dia (estoque real convertido em paletes e HL) + resumo por filial.
+  function ocConferenciaXlsx(dia, bases, mkt){
+    var curvas = buildCurvaRankingPeOficial(), linhas = [], resumo = [];
+    bases.forEach(function(b){
+      var doc = state.ocDias[ocIdDia(b, dia)]; if (!doc) return;
+      var cm = curvas[b] || {}, tp = 0, th = 0, C = ocCalc(b);
+      (doc.items||[]).forEach(function(it){
+        if (!mkt && abastGrupoExcluido(it.c)) return;
+        var cat = state.peCatalogo[it.c] || {}, dz = (state.duziaSet && state.duziaSet[it.c]) ? 2 : 1;
+        var cxPal = cat.caixasPorPallet>0 ? cat.caixasPorPallet/dz : null, hlCx = cat.hlPorCaixa>0 ? cat.hlPorCaixa*dz : null;
+        var pal = cxPal ? it.q/cxPal : null, hl = hlCx ? it.q*hlCx : null;
+        if (pal!=null) tp += pal; if (hl!=null) th += hl;
+        linhas.push({ "Filial":b, "Data":dia, "Código":it.c, "Produto":cat.descricao||"", "Embalagem":cat.embalagem||"", "Curva":cm[it.c]||"—", "SKU em dúzia":dz===2?"Sim":"",
+          "Disponível (caixas)":it.q, "Caixas/palete (01.11)":cat.caixasPorPallet||"", "Caixas/palete usado":cxPal==null?"":Math.round(cxPal*100)/100, "Paletes":pal==null?"":Math.round(pal*100)/100,
+          "HL/caixa (01.11)":cat.hlPorCaixa||"", "HL/caixa usado":hlCx==null?"":Math.round(hlCx*10000)/10000, "HL":hl==null?"":Math.round(hl*100)/100 });
+      });
+      resumo.push({ "Filial":b, "Data":dia, "Paletes reais":Math.round(tp*10)/10, "Capacidade (pal)":Math.round(C.p.cap), "% palete":C.p.cap>0?Math.round(tp/C.p.cap*1000)/10:"", "HL real":Math.round(th*10)/10, "Capacidade (HL)":Math.round(C.capHl), "% HL":C.capHl>0?Math.round(th/C.capHl*1000)/10:"", "Market Place incluído":mkt?"Sim":"Não" });
+    });
+    if (!linhas.length){ avisoTela("Não há dados deste dia para a(s) filial(is) selecionada(s)."); return; }
+    var wb = XLSX.utils.book_new(), w1 = XLSX.utils.json_to_sheet(resumo), w2 = XLSX.utils.json_to_sheet(linhas);
+    w1["!cols"] = [{wch:16},{wch:12},{wch:14},{wch:16},{wch:10},{wch:12},{wch:16},{wch:10},{wch:20}];
+    w2["!cols"] = [{wch:16},{wch:12},{wch:10},{wch:40},{wch:22},{wch:8},{wch:12},{wch:18},{wch:20},{wch:20},{wch:10},{wch:16},{wch:16},{wch:10}];
+    XLSX.utils.book_append_sheet(wb, w1, "Resumo"); XLSX.utils.book_append_sheet(wb, w2, "SKU a SKU");
+    saveWorkbook(wb, "ocupacao_conferencia_"+dia+".xlsx");
+  }
   function renderOcOcupacao(){
     var host = document.getElementById("ocOcupHost"); if (!host) return;
     var V = state.ocView, bs = V.base==="todas" ? BASES : [V.base], met = V.metrica, un = met==="pal" ? "paletes" : "HL";
@@ -9826,7 +9851,7 @@
       grp("Market Place", pill("data-ocvk","0","Fora",!V.mkt)+pill("data-ocvk","1","Incluir",V.mkt)) +
       grp("Ano", '<div class="field editable" style="margin:0;"><select id="ocvAno">'+anos.map(function(a){ return '<option'+(a===V.ano?" selected":"")+'>'+a+'</option>'; }).join("")+'</select></div>') +
       grp("Mês", '<div class="field editable" style="margin:0;"><select id="ocvMes">'+meses.map(function(m){ return '<option value="'+m+'"'+(m===V.mes?" selected":"")+'>'+abastPeriodoLabel(m)+'</option>'; }).join("")+'</select></div>') +
-      '<span style="flex:1"></span><button class="btn btn-sm" id="ocvExp">⬇ Exportar Excel</button></div>';
+      '<span style="flex:1"></span><div class="field editable" style="margin:0;"><select id="ocvDia" title="Dia para a conferência SKU a SKU">'+doMes.map(function(x,i){ return '<option value="'+x.data+'"'+(i===doMes.length-1?" selected":"")+'>'+fmtDate(x.data)+'</option>'; }).join("")+'</select></div><button class="btn btn-sm" id="ocvConf" title="Planilha SKU a SKU do dia escolhido, para conferir as contas">⬇ Conferência SKU a SKU</button><button class="btn btn-sm" id="ocvExp">⬇ Exportar Excel</button></div>';
     var meta = state.ocMeta || 80;
     function media(a){ var v = a.map(pct).filter(function(x){ return x!=null; }); return v.length ? v.reduce(function(s,x){ return s+x; },0)/v.length : null; }
     var mediaMes = media(doMes), mediaAno = media(doAno.filter(function(x){ return x.data.slice(0,7)<=V.mes; }));
@@ -9864,6 +9889,7 @@
     Array.prototype.forEach.call(host.querySelectorAll("[data-ocvk]"), function(b){ b.addEventListener("click", function(){ V.mkt = b.getAttribute("data-ocvk")==="1"; renderOcOcupacao(); }); });
     document.getElementById("ocvAno").addEventListener("change", function(){ V.ano = this.value; V.mes = ""; renderOcOcupacao(); });
     document.getElementById("ocvMes").addEventListener("change", function(){ V.mes = this.value; renderOcOcupacao(); });
+    document.getElementById("ocvConf").addEventListener("click", function(){ var d = document.getElementById("ocvDia").value; if (!d){ avisoTela("Sem dias neste mês."); return; } ocConferenciaXlsx(d, bs, V.mkt); });
     document.getElementById("ocvExp").addEventListener("click", function(){
       exportRows(serie.map(function(x){ return { "Data":x.data, "Paletes":Math.round(x.pal*10)/10, "Capacidade (pal)":Math.round(x.capPal), "% ocupação palete":x.pctPal==null?"":Math.round(x.pctPal*10)/10, "HL":Math.round(x.hl*10)/10, "Capacidade (HL)":Math.round(x.capHl), "% ocupação HL":x.pctHl==null?"":Math.round(x.pctHl*10)/10, "SKUs":x.sku }; }), "ocupacao_estoque_"+todayISO()+".xlsx", "Ocupação", [{wch:12},{wch:10},{wch:14},{wch:16},{wch:10},{wch:14},{wch:14},{wch:8}]);
     });
