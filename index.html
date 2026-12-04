@@ -369,6 +369,20 @@
   .oc-bul > b.cap{ background:#2e9e5a; } .oc-bul > b.pol{ background:#7a4bd1; }
   .oc-kpi{ cursor:pointer; } .oc-kpi.on{ outline:2px solid var(--accent); }
   .oc-tip{ cursor:help; text-decoration:underline dotted var(--text-muted); text-underline-offset:3px; }
+  .mc-wrap{ overflow:auto; max-height:78vh; border:1px solid var(--border); border-radius:8px; }
+  .mc-t{ border-collapse:separate; border-spacing:0; font-size:12px; }
+  .mc-t th, .mc-t td{ border:1px solid var(--surface); }
+  .mc-t .mc-corner{ position:sticky; left:0; top:0; z-index:4; background:var(--surface-2); min-width:190px; text-align:left; padding:6px 8px; font-size:11px; color:var(--text-muted); }
+  .mc-t th.mc-col{ position:sticky; top:0; z-index:3; background:var(--surface-2); height:150px; width:38px; min-width:38px; padding:4px 2px; vertical-align:bottom; }
+  .mc-t th.mc-col > div{ writing-mode:vertical-rl; transform:rotate(180deg); white-space:nowrap; font-size:11.5px; font-weight:700; margin:0 auto; }
+  .mc-t th.mc-row{ position:sticky; left:0; z-index:2; background:var(--surface-2); text-align:left; padding:4px 8px; white-space:nowrap; font-size:12px; cursor:pointer; }
+  .mc-t td.mc-c{ width:38px; min-width:38px; height:30px; text-align:center; font-weight:800; font-size:13px; cursor:pointer; padding:0; }
+  .mc-t td.mc-x{ text-align:center; background:repeating-linear-gradient(45deg,var(--surface-2),var(--surface-2) 4px,var(--surface) 4px,var(--surface) 8px); color:var(--text-muted); }
+  .mc-t td.mc-dim{ opacity:.14; }
+  .mc-t td.mc-sel{ outline:3px solid #0040a8; outline-offset:-3px; }
+  .mc-t .mc-hl{ box-shadow:inset 0 0 0 2px rgba(0,64,168,.55); }
+  .mc-t th.mc-hl{ background:var(--accent-soft); }
+  input.mc-in{ width:38px; border:0; background:#fff7c2; text-align:center; font:inherit; font-weight:800; padding:6px 0; color:#222; }
   .oc-hint{ display:flex; gap:8px; flex-wrap:wrap; margin-top:14px; }
   .vz-grp{ display:flex; flex-direction:column; gap:4px; }
   .vz-grp > span.t{ font-size:11px; text-transform:uppercase; letter-spacing:.04em; color:var(--text-muted); font-weight:700; }
@@ -425,6 +439,11 @@
         <h3 style="color:#0b6b6b;">Ocupação de Estoque</h3>
         <p>Capacidade do armazém por filial e curva (paletes e HL) × estoque real</p>
       </button>
+      <button type="button" class="hub-card" data-hubmod="matriz">
+        <div class="hub-ico" style="background:#fdeede;">🧭</div>
+        <h3 style="color:#b25e00;">Matriz de Correlação</h3>
+        <p>Quais áreas do armazém devem ficar perto ou longe uma da outra</p>
+      </button>
       <button type="button" class="hub-card" data-hubmod="usuarios" id="hubCardUsuarios" style="display:none;">
         <div class="hub-ico" style="background:#e8f6ee;">👥</div>
         <h3 style="color:#177245;">Usuários</h3>
@@ -448,6 +467,7 @@
     <button class="module-btn active" data-modulo="vencimentos">⏳ Vencimentos &amp; FEFO</button>
     <button class="module-btn" data-modulo="curvaabc">📊 Curva ABC</button>
     <button class="module-btn" data-modulo="ocupacao">🏭 Ocupação de Estoque</button>
+    <button class="module-btn" data-modulo="matriz">🧭 Matriz de Correlação</button>
     <button class="module-btn" data-modulo="usuarios" id="btnModUsuarios" style="display:none;">👥 Usuários</button>
     <span class="user-chip" id="userChip"></span>
   </div>
@@ -463,6 +483,10 @@
     <button class="tab-btn" data-tab="vendaZero">Venda Zero</button>
     <button class="tab-btn" data-tab="curvaAbc">Curva ABC</button>
     <button class="tab-btn" data-tab="curvaMkt">Market Place</button>
+    <button class="tab-btn" data-tab="mcMatriz">Matriz</button>
+    <button class="tab-btn" data-tab="mcArea">Por Área</button>
+    <button class="tab-btn" data-tab="mcPares">Pares e Rankings</button>
+    <button class="tab-btn" data-tab="mcCadastro">Cadastro</button>
     <button class="tab-btn" data-tab="ocOcupacao">Visão Geral</button>
     <button class="tab-btn" data-tab="ocCurvaEmb">Curva e Embalagem</button>
     <button class="tab-btn" data-tab="ocSku">SKUs</button>
@@ -876,6 +900,38 @@
     </div>
   </section>
 
+  <section class="panel" id="panel-mcMatriz">
+    <div class="card card-pad">
+      <div class="section-title">Matriz de correlação de atividades</div>
+      <div class="section-sub">O que precisa ficar perto e o que precisa ficar longe no armazém, conforme definido pela equipe.</div>
+      <div id="mcMatrizHost" style="margin-top:12px;"></div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-mcArea">
+    <div class="card card-pad">
+      <div class="section-title">Análise por área</div>
+      <div class="section-sub">Escolha uma área e veja quem precisa ficar ao redor dela e quem precisa ficar longe.</div>
+      <div id="mcAreaHost" style="margin-top:12px;"></div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-mcPares">
+    <div class="card card-pad">
+      <div class="section-title">Pares críticos e rankings</div>
+      <div class="section-sub">Distribuição das notas, áreas mais exigentes e a lista completa de pares.</div>
+      <div id="mcParesHost" style="margin-top:12px;"></div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-mcCadastro">
+    <div class="card card-pad">
+      <div class="section-title">Cadastro da matriz</div>
+      <div class="section-sub">Edite as notas e as áreas, baixe o modelo em Excel ou importe uma planilha no mesmo formato.</div>
+      <div id="mcCadastroHost" style="margin-top:12px;"></div>
+    </div>
+  </section>
+
   <section class="panel" id="panel-ocMemoria">
     <div class="card card-pad">
       <div class="section-title" style="font-size:20px;">Memória de cálculo da capacidade de estoque</div>
@@ -1158,6 +1214,7 @@
     abastecimento: ["abastecimento", "politicaEstoque", "importacoes", "parametros"],
     vencimentos: ["farolVencimentos", "importVencimentos", "farolDiario", "quebraFefo", "vendaZero"],
     curvaabc: ["curvaAbc", "curvaMkt"],
+    matriz: ["mcMatriz", "mcArea", "mcPares", "mcCadastro"],
     ocupacao: ["ocOcupacao", "ocCurvaEmb", "ocSku", "ocAnual", "ocCapacidade", "ocMemoria"],
     usuarios: ["usuarios"]
   };
@@ -8693,6 +8750,10 @@
     vendaZero: [function(){ if (typeof renderVendaZeroTab === "function") renderVendaZeroTab(); }],
     curvaAbc: [function(){ renderCurvaAbc("total"); }],
     curvaMkt: [function(){ renderCurvaAbc("mkt"); }],
+    mcMatriz: [function(){ renderMcMatriz(); }],
+    mcArea: [function(){ renderMcArea(); }],
+    mcPares: [function(){ renderMcPares(); }],
+    mcCadastro: [function(){ renderMcCadastro(); }],
     ocOcupacao: [function(){ renderOcOcupacao(); }],
     ocCurvaEmb: [function(){ renderOcCurvaEmb(); }],
     ocSku: [function(){ renderOcSku(); }],
@@ -10335,6 +10396,251 @@
     ocQ(host, "[data-ocmes]", function(e){ e.addEventListener("click", function(){ V.mes = e.getAttribute("data-ocmes"); V.dia = ""; V.ano = V.mes.slice(0,4); switchTab("ocSku"); }); });
   }
 
+var MC_PADRAO = {"areas": ["Regulador", "Picking RGB", "Picking OW", "Segregação de Cargas", "Segregação de Recargas", "Área de Conferencia", "Blitz de Carregamento", "Saroba", "Devolução", "Blitz de Puxada", "Blitz de Retorno", "Pulmão", "Ativo de Giro", "Repack", "SOPIA", "PNC", "Camara Fria", "Paleteiras e Carrinhos", "Descarregamento", "Carregamento", "Amarração", "Estacionamento de Empilhadeiras", "Estacionamento de Caminhões"], "vals": [[null, 8, 8, 5, 5, 3, 5, 3, 3, 5, 3, 10, 3, 5, 3, 1, 5, 3, 3, 8, 5, 3, 1], [8, null, 8, 10, 8, 10, 5, 3, 8, 5, 3, 8, 3, 8, 3, 1, 5, 8, 1, 8, 8, 3, 1], [8, 8, null, 10, 8, 10, 5, 3, 8, 5, 3, 8, 3, 8, 3, 1, 5, 8, 1, 8, 8, 3, 1], [5, 10, 10, null, 8, 10, 5, 1, 1, 3, 5, 3, 3, 5, 3, 1, 8, 8, 1, 10, 8, 5, 5], [5, 10, 10, 8, null, 10, 5, 1, 1, 3, 5, 3, 3, 5, 3, 1, 8, 8, 1, 10, 8, 5, 5], [3, 8, 8, 10, 10, null, 8, 3, 5, 5, 5, 5, 3, 5, 5, 3, 5, 5, 3, 10, 5, 5, 8], [5, 5, 5, 5, 5, 8, null, 5, 5, 5, 5, 5, 3, 3, 8, 3, 5, 3, 5, 10, 8, 5, 10], [3, 3, 3, 1, 1, 3, 5, null, 5, 5, 8, 5, 10, 5, 8, 5, 3, 5, 10, 3, 5, 5, 8], [3, 8, 8, 1, 1, 5, 5, 5, null, 5, 5, 3, 5, 5, 5, 3, 5, 3, 8, 3, 5, 1, 5], [5, 5, 5, 3, 3, 5, 5, 5, 5, null, 5, 8, 8, 3, 3, 3, 3, 3, 3, 3, 5, 5, 5], [3, 3, 3, 5, 5, 5, 5, 8, 5, 5, null, 3, 8, 5, 5, 3, 5, 5, 8, 3, 5, 5, 5], [10, 8, 8, 3, 3, 5, 5, 5, 3, 8, 3, null, 8, 8, 5, 1, 5, 1, 5, 8, 5, 5, 8], [3, 3, 3, 3, 3, 3, 3, 10, 5, 8, 8, 8, null, 5, 8, 3, 3, 3, 10, 3, 8, 5, 8], [5, 8, 8, 5, 5, 5, 3, 5, 5, 3, 5, 8, 5, null, 3, 8, 5, 8, 5, 5, 3, 3, 3], [3, 3, 3, 3, 3, 5, 8, 8, 5, 3, 5, 5, 8, 3, null, 1, 3, 3, 8, 8, 8, 5, 5], [1, 1, 1, 1, 1, 3, 3, 5, 3, 3, 3, 1, 3, 8, 1, null, 5, 5, 3, 1, 3, 3, 1], [5, 5, 5, 8, 8, 5, 5, 3, 5, 3, 5, 5, 3, 5, 3, 5, null, 5, 3, 8, 5, 3, 3], [3, 8, 8, 8, 8, 5, 3, 5, 3, 3, 5, 1, 3, 8, 3, 5, 5, null, 5, 10, 5, 5, 3], [3, 1, 1, 1, 1, 3, 5, 10, 8, 3, 8, 5, 10, 5, 8, 3, 3, 5, null, 5, 10, 8, 10], [8, 8, 8, 10, 10, 10, 10, 3, 3, 3, 3, 8, 3, 5, 8, 1, 8, 10, 5, null, 10, 8, 10], [5, 8, 8, 8, 8, 5, 8, 5, 5, 5, 5, 5, 8, 3, 8, 3, 5, 5, 10, 10, null, 5, 8], [3, 3, 3, 5, 5, 5, 5, 5, 1, 5, 5, 5, 5, 3, 5, 3, 3, 5, 8, 8, 5, null, 5], [1, 1, 1, 5, 5, 8, 10, 8, 5, 5, 5, 8, 8, 3, 5, 1, 3, 3, 10, 10, 8, 5, null]]};
+  // ======================= Matriz de Correlação de Atividades (definida pela equipe — sem cálculo operacional) =======================
+  var MC_NIV = [
+    { v:10, t:"Quanto mais próximo, melhor", curto:"Colado", c:"#1a8a4a", tx:"#ffffff" },
+    { v:8,  t:"É bom estar próximo",         curto:"Próximo", c:"#8ccf9f", tx:"#0f2a1a" },
+    { v:5,  t:"Indiferente",                 curto:"Indiferente", c:"#e3e7ec", tx:"#33404f" },
+    { v:3,  t:"É bom estar afastado",        curto:"Afastado", c:"#f3b46b", tx:"#3a2406" },
+    { v:1,  t:"Quanto mais longe, melhor",   curto:"Longe", c:"#d64545", tx:"#ffffff" }
+  ];
+  function mcNiv(v){ var b = MC_NIV[2], d = 99; MC_NIV.forEach(function(n){ var x = Math.abs(n.v-v); if (x<d || (x===d && n.v>b.v)){ d = x; b = n; } }); return b; }
+  state.mc = JSON.parse(JSON.stringify(MC_PADRAO)); state.mcDraft = null;
+  state.mcUi = { sel:"", filtro:"all", par:null, pf:{ niv:"all", busca:"", ord:"media" }, espelhar:true };
+  function mcPares(M){
+    var out = [], n = M.areas.length;
+    for (var i = 0; i < n; i++) for (var j = i+1; j < n; j++){
+      var ab = M.vals[i][j], ba = M.vals[j][i];
+      out.push({ i:i, j:j, a:M.areas[i], b:M.areas[j], ab:ab, ba:ba, media:(ab+ba)/2, div:ab!==ba });
+    }
+    return out;
+  }
+  function mcChip(v){ var n = mcNiv(v); return '<span class="chip" style="background:'+n.c+'; color:'+n.tx+'; font-weight:800;" title="'+esc(v+" = "+n.t)+'">'+v+' · '+n.curto+'</span>'; }
+  function mcLegenda(cont){
+    return '<div style="display:flex; gap:8px 14px; flex-wrap:wrap; align-items:center; padding:8px 12px; background:var(--surface-2); border-radius:8px; font-size:13px; font-weight:600;"><span style="color:var(--text-muted); font-weight:700;">Legenda:</span>'+MC_NIV.map(function(n){ return '<span style="display:inline-flex; align-items:center; gap:6px;" title="'+esc(n.v+" = "+n.t)+'"><span style="display:inline-block; min-width:24px; text-align:center; padding:2px 6px; border-radius:4px; background:'+n.c+'; color:'+n.tx+'; font-weight:800;">'+n.v+'</span>'+esc(n.t)+(cont?' <b class="tabular" style="color:var(--text-muted);">('+(cont[n.v]||0)+')</b>':'')+'</span>'; }).join("")+'</div>';
+  }
+  function mcContagem(M){ var c = {}; M.vals.forEach(function(r, i){ r.forEach(function(v, j){ if (i!==j) c[mcNiv(v).v] = (c[mcNiv(v).v]||0)+1; }); }); return c; }
+  function mcSalvarDoc(M){
+    if (!db) return Promise.resolve();
+    return db.doc("config/matrizCorrelacao").set({ areas:M.areas, vals:M.vals.map(function(r){ return r.map(function(v){ return v==null ? 0 : v; }); }), atualizadoEm:new Date().toISOString() });
+  }
+  function initMatrizCorrelacao(){
+    function aplicar(snap){
+      var d = snap && snap.exists && snap.data(); if (!d || !d.areas || !d.vals) return;
+      var n = d.areas.length; if (!n || d.vals.length!==n) return;
+      state.mc = { areas:d.areas.slice(), vals:d.vals.map(function(r, i){ return r.map(function(v, j){ return i===j ? null : (+v||5); }); }) };
+      if (!state.mcDraft) scheduleRender();
+    }
+    try{ db.doc("config/matrizCorrelacao").get().then(aplicar).catch(function(){}); }catch(e){}
+    try{ db.doc("config/matrizCorrelacao").onSnapshot(aplicar, function(){}); }catch(e){}
+  }
+  function mcEl(id){ return document.getElementById(id); }
+
+  // ---- Aba: Matriz (mapa de calor)
+  function renderMcMatriz(){
+    var host = mcEl("mcMatrizHost"); if (!host) return;
+    var M = state.mc, U = state.mcUi, n = M.areas.length, P = mcPares(M), cont = mcContagem(M);
+    var colados = P.filter(function(p){ return p.media>=9; }).length, longe = P.filter(function(p){ return p.media<=2; }).length, divs = P.filter(function(p){ return p.div; }).length;
+    function kpi(l, v, s, tip, t){ return '<div class="kpi'+(t?" tone-"+t:"")+' " title="'+esc(tip)+'"><div class="label">'+esc(l)+'</div><div class="value tabular">'+v+'</div><div class="sub">'+esc(s)+'</div></div>'; }
+    var kp = '<div class="kpi-grid" style="grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); margin-top:12px;">' +
+      kpi("Áreas", n, "atividades mapeadas", "Quantidade de áreas/atividades cadastradas na matriz.") +
+      kpi("Pares avaliados", P.length, "combinações área × área", "Pares únicos = n × (n − 1) ÷ 2. Cada par tem duas notas: A→B (linha A) e B→A (linha B).") +
+      kpi("Pares colados", colados, "média do par ≥ 9", "Pares em que a média das duas notas é 9 ou mais: precisam ficar encostados (basicamente nota 10 nos dois sentidos).", "good") +
+      kpi("Pares a afastar", longe, "média do par ≤ 2", "Pares em que a média das duas notas é 2 ou menos: precisam ficar o mais longe possível (nota 1).", longe ? "warning" : "") +
+      kpi("Notas divergentes", divs, "A→B ≠ B→A", "Pares em que a nota de A para B é diferente da de B para A. Vale revisar na aba Cadastro.", divs ? "warning" : "good") + '</div>';
+    var pills = [["all","Todas as notas"]].concat(MC_NIV.map(function(x){ return [String(x.v), x.v+" · "+x.curto]; })).map(function(a){ return '<button class="pill'+(U.filtro===a[0]?" active":"")+'" data-mcf="'+a[0]+'">'+a[1]+'</button>'; }).join("");
+    var th = '<tr><th class="mc-corner">Linha = área · coluna = com quem</th>'+M.areas.map(function(a, j){ return '<th class="mc-col" data-j="'+j+'" title="'+esc(a)+'"><div>'+esc(a)+'</div></th>'; }).join("")+'</tr>';
+    var body = M.areas.map(function(a, i){
+      return '<tr><th class="mc-row" data-i="'+i+'" title="Clique para abrir a análise de '+esc(a)+'">'+esc(a)+'</th>'+M.vals[i].map(function(v, j){
+        if (i===j) return '<td class="mc-x" data-i="'+i+'" data-j="'+j+'">✕</td>';
+        var nv = mcNiv(v), dim = U.filtro!=="all" && String(nv.v)!==U.filtro, sel = U.par && ((U.par[0]===i && U.par[1]===j) || (U.par[0]===j && U.par[1]===i));
+        return '<td class="mc-c'+(dim?" mc-dim":"")+(sel?" mc-sel":"")+'" data-i="'+i+'" data-j="'+j+'" style="background:'+nv.c+'; color:'+nv.tx+';" title="'+esc(a+" × "+M.areas[j]+": "+v+" — "+nv.t)+'">'+v+'</td>';
+      }).join("")+'</tr>';
+    }).join("");
+    var det = "";
+    if (U.par){
+      var i = U.par[0], j = U.par[1], ab = M.vals[i][j], ba = M.vals[j][i], nab = mcNiv(ab), leitura;
+      if (ab!==ba) leitura = "As notas são diferentes nos dois sentidos ("+ab+" e "+ba+"): vale alinhar com a equipe e corrigir na aba Cadastro.";
+      else if (ab>=9) leitura = "Precisam ficar colados: planeje as duas áreas lado a lado.";
+      else if (ab===8) leitura = "É bom estar próximo: priorize a vizinhança sempre que o espaço permitir.";
+      else if (ab<=2) leitura = "Precisam ficar o mais longe possível uma da outra.";
+      else if (ab<=4) leitura = "É bom manter afastadas, sem exigir distância máxima.";
+      else leitura = "Indiferente: a posição relativa não é crítica.";
+      det = '<div class="card card-pad" style="margin-top:14px; border:2px solid var(--accent-soft-border);"><div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;"><div class="section-title" style="margin:0;">'+esc(M.areas[i])+' × '+esc(M.areas[j])+'</div><span style="flex:1"></span><button class="btn btn-sm" data-mcarea="'+i+'">Ver '+esc(M.areas[i])+'</button><button class="btn btn-sm" data-mcarea="'+j+'">Ver '+esc(M.areas[j])+'</button><button class="btn btn-sm" data-mcfecha="1">Fechar</button></div>' +
+        '<div style="display:flex; gap:22px; flex-wrap:wrap; margin-top:10px; align-items:center;"><div><div class="section-sub">'+esc(M.areas[i])+' → '+esc(M.areas[j])+'</div>'+mcChip(ab)+'</div><div><div class="section-sub">'+esc(M.areas[j])+' → '+esc(M.areas[i])+'</div>'+mcChip(ba)+'</div><div><div class="section-sub">Média do par</div><b class="tabular" style="font-size:20px;">'+fmtNum((ab+ba)/2,1)+'</b></div></div><div class="section-sub" style="margin-top:8px; font-size:14px;">'+leitura+'</div></div>';
+    }
+    host.innerHTML = '<div style="display:flex; gap:16px; flex-wrap:wrap; align-items:flex-end;"><div class="vz-grp"><span class="t">Destacar nota</span><div>'+pills+'</div></div></div>' + kp + '<div style="margin:12px 0 8px;">'+mcLegenda(cont)+'</div>' +
+      '<div class="mc-wrap"><table class="mc-t"><thead>'+th+'</thead><tbody>'+body+'</tbody></table></div>' + det +
+      '<div class="section-sub" style="margin-top:8px;">Cada linha mostra o quanto a área da esquerda precisa estar perto da área da coluna (10 = colado, 1 = o mais longe possível). Passe o mouse para ver o par; clique numa célula para abrir o detalhe e no nome da área para abrir a análise dela.</div>';
+    var tab = host.querySelector(".mc-t");
+    tab.addEventListener("mouseover", function(e){
+      var c = e.target.closest("[data-i],[data-j]"); Array.prototype.forEach.call(tab.querySelectorAll(".mc-hl"), function(x){ x.classList.remove("mc-hl"); });
+      if (!c) return; var i = c.getAttribute("data-i"), j = c.getAttribute("data-j");
+      if (i!=null) Array.prototype.forEach.call(tab.querySelectorAll('tr:nth-child('+(+i+1)+') > *'), function(x){ x.classList.add("mc-hl"); });
+      if (j!=null) Array.prototype.forEach.call(tab.querySelectorAll('[data-j="'+j+'"]'), function(x){ x.classList.add("mc-hl"); });
+    });
+    tab.addEventListener("click", function(e){
+      var r = e.target.closest("th.mc-row"); if (r){ U.sel = M.areas[+r.getAttribute("data-i")]; switchTab("mcArea"); return; }
+      var c = e.target.closest("td.mc-c"); if (c){ U.par = [+c.getAttribute("data-i"), +c.getAttribute("data-j")]; renderMcMatriz(); }
+    });
+    ocQ(host, "[data-mcf]", function(b){ b.addEventListener("click", function(){ U.filtro = b.getAttribute("data-mcf"); renderMcMatriz(); }); });
+    ocQ(host, "[data-mcarea]", function(b){ b.addEventListener("click", function(){ U.sel = M.areas[+b.getAttribute("data-mcarea")]; switchTab("mcArea"); }); });
+    ocQ(host, "[data-mcfecha]", function(b){ b.addEventListener("click", function(){ U.par = null; renderMcMatriz(); }); });
+  }
+
+  // ---- Aba: Por área (mapa de vizinhança)
+  function renderMcArea(){
+    var host = mcEl("mcAreaHost"); if (!host) return;
+    var M = state.mc, U = state.mcUi, n = M.areas.length;
+    if (M.areas.indexOf(U.sel)<0) U.sel = M.areas[0];
+    var i = M.areas.indexOf(U.sel), outros = [];
+    for (var j = 0; j < n; j++) if (j!==i) outros.push({ j:j, nome:M.areas[j], v:M.vals[i][j], volta:M.vals[j][i] });
+    outros.sort(function(a,b){ return b.v-a.v || a.nome.localeCompare(b.nome); });
+    var grupos = MC_NIV.map(function(nv){ return { nv:nv, itens:outros.filter(function(o){ return mcNiv(o.v).v===nv.v; }) }; });
+    var perto = outros.filter(function(o){ return o.v>=8; }).length, longe = outros.filter(function(o){ return o.v<=3; }).length, media = outros.reduce(function(s,o){ return s+o.v; },0)/outros.length;
+    function kpi(l, v, s, tip, t){ return '<div class="kpi'+(t?" tone-"+t:"")+' " title="'+esc(tip)+'"><div class="label">'+esc(l)+'</div><div class="value tabular">'+v+'</div><div class="sub">'+esc(s)+'</div></div>'; }
+    var kp = '<div class="kpi-grid" style="grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); margin-top:12px;">' +
+      kpi("Precisam estar perto", perto, "notas 10 e 8", "Quantidade de áreas com nota 8 ou 10 para "+U.sel+" (linha da área na matriz).", "good") +
+      kpi("Precisam estar longe", longe, "notas 3 e 1", "Quantidade de áreas com nota 3 ou 1 para "+U.sel+".", longe ? "warning" : "") +
+      kpi("Nota média", fmtNum(media,1), "das "+outros.length+" relações", "Média das notas da linha de "+U.sel+". Quanto maior, mais a área depende de vizinhos próximos; quanto menor, mais ela deve ficar isolada.") +
+      kpi("Colados (10)", grupos[0].itens.length, "vizinhos obrigatórios", "Áreas com nota 10: devem ficar encostadas em "+U.sel+".", "good") + '</div>';
+    // mapa radial
+    var W = 760, cx = W/2, cy = W/2, ring = { 10:92, 8:150, 5:208, 3:266, 1:318 };
+    var s = '<svg viewBox="0 0 '+W+' '+W+'" width="100%" style="display:block; max-width:760px; margin:0 auto; font-family:Inter,sans-serif;">';
+    [10,8,5,3,1].forEach(function(v){ s += '<circle cx="'+cx+'" cy="'+cy+'" r="'+ring[v]+'" fill="none" stroke="var(--gridline)" stroke-dasharray="4 5"/><text x="'+(cx+4)+'" y="'+(cy-ring[v]+14)+'" font-size="11" font-weight="800" fill="'+mcNiv(v).c+'" style="paint-order:stroke; stroke:var(--surface); stroke-width:3px;">'+v+' · '+mcNiv(v).curto+'</text>'; });
+    var byNiv = {}; outros.forEach(function(o){ var k = mcNiv(o.v).v; (byNiv[k] = byNiv[k]||[]).push(o); });
+    outros.forEach(function(o, idx){
+      var nv = mcNiv(o.v), arr = byNiv[nv.v], pos = arr.indexOf(o), ang = (idx/outros.length)*2*Math.PI - Math.PI/2 + 0.05, r = ring[nv.v];
+      var x = cx + r*Math.cos(ang), y = cy + r*Math.sin(ang), left = Math.cos(ang) < 0, lx = x + (left?-13:13);
+      s += '<g class="oc-seg" data-mcarea="'+o.j+'"><title>'+esc(U.sel+" → "+o.nome+": "+o.v+" — "+nv.t+(o.volta!==o.v?" (de volta: "+o.volta+")":""))+'</title><line x1="'+cx+'" y1="'+cy+'" x2="'+x.toFixed(1)+'" y2="'+y.toFixed(1)+'" stroke="'+nv.c+'" stroke-opacity=".35" stroke-width="'+(o.v>=8?2.2:1)+'"/><circle cx="'+x.toFixed(1)+'" cy="'+y.toFixed(1)+'" r="10" fill="'+nv.c+'" stroke="var(--surface)" stroke-width="2"/><text x="'+x.toFixed(1)+'" y="'+(y+3.5).toFixed(1)+'" font-size="10" font-weight="800" text-anchor="middle" fill="'+nv.tx+'">'+o.v+'</text><text x="'+lx.toFixed(1)+'" y="'+(y+4).toFixed(1)+'" font-size="11.5" font-weight="600" text-anchor="'+(left?"end":"start")+'" fill="var(--text-primary)" style="paint-order:stroke; stroke:var(--surface); stroke-width:3px;">'+esc(o.nome)+'</text></g>';
+    });
+    s += '<circle cx="'+cx+'" cy="'+cy+'" r="48" fill="#0040a8"/><text x="'+cx+'" y="'+(cy-2)+'" font-size="13" font-weight="800" text-anchor="middle" fill="#fff">'+esc(U.sel.length>16 ? U.sel.slice(0,15)+"…" : U.sel)+'</text><text x="'+cx+'" y="'+(cy+15)+'" font-size="10" text-anchor="middle" fill="#cfe0ff">área selecionada</text></svg>';
+    var rank = outros.map(function(o){ var nv = mcNiv(o.v);
+      return '<div class="oc-row" data-mcarea="'+o.j+'" style="display:grid; grid-template-columns:minmax(120px,1.3fr) 2fr 54px; gap:8px; align-items:center; padding:4px 2px; font-size:12.5px;" title="'+esc(U.sel+" → "+o.nome+": "+o.v+" ("+nv.t+")"+(o.volta!==o.v?" · de volta: "+o.volta:""))+'"><span>'+esc(o.nome)+(o.volta!==o.v?' <span class="chip chip-warning" title="Nota diferente no sentido contrário: '+o.volta+'">≠ '+o.volta+'</span>':'')+'</span><div class="vz-bar" style="height:12px;"><i style="width:'+(o.v*10)+'%; background:'+nv.c+';"></i></div><span class="chip" style="background:'+nv.c+'; color:'+nv.tx+'; font-weight:800; justify-content:center;">'+o.v+'</span></div>'; }).join("");
+    var cols = grupos.filter(function(g){ return g.itens.length; }).map(function(g){ return '<div class="card card-pad" style="border-top:4px solid '+g.nv.c+';"><div style="display:flex; align-items:center; gap:8px;"><b>'+g.nv.v+' · '+esc(g.nv.t)+'</b><span class="chip chip-neutral">'+g.itens.length+'</span></div><div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:8px;">'+g.itens.map(function(o){ return '<button class="pill" data-mcarea="'+o.j+'">'+esc(o.nome)+'</button>'; }).join("")+'</div></div>'; }).join("");
+    host.innerHTML = '<div style="display:flex; gap:16px; flex-wrap:wrap; align-items:flex-end;"><div class="field editable" style="margin:0; min-width:260px;"><label>Área</label><select id="mcAreaSel">'+M.areas.map(function(a){ return '<option'+(a===U.sel?" selected":"")+'>'+esc(a)+'</option>'; }).join("")+'</select></div></div>' + kp +
+      '<div style="margin:12px 0 8px;">'+mcLegenda()+'</div>' +
+      '<div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(320px,1fr)); gap:22px; align-items:start;"><div><div class="section-title" style="margin:0 0 4px;" title="Quanto mais perto do centro, mais próxima precisa ficar a área. Clique numa bolinha para abrir a análise dela.">Mapa de vizinhança de '+esc(U.sel)+'</div>'+s+'</div><div><div class="section-title" style="margin:0 0 4px;" title="Notas da linha da área na matriz, da maior para a menor. O chip ≠ aparece quando a nota no sentido contrário é diferente.">Notas, da mais próxima à mais distante</div>'+rank+'</div></div>' +
+      '<div class="section-title" style="margin:22px 0 8px;">Agrupado por nível</div><div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:12px;">'+cols+'</div>';
+    mcEl("mcAreaSel").addEventListener("change", function(){ U.sel = this.value; renderMcArea(); });
+    ocQ(host, "[data-mcarea]", function(e){ e.addEventListener("click", function(){ U.sel = M.areas[+e.getAttribute("data-mcarea")]; renderMcArea(); window.scrollTo(0,0); }); });
+  }
+
+  // ---- Aba: Pares críticos e rankings
+  function renderMcPares(){
+    var host = mcEl("mcParesHost"); if (!host) return;
+    var M = state.mc, U = state.mcUi, F = U.pf, P = mcPares(M), cont = mcContagem(M);
+    var tot = M.areas.map(function(a, i){ var perto = 0, longe = 0, soma = 0; M.vals[i].forEach(function(v, j){ if (i===j) return; if (v>=8) perto++; if (v<=3) longe++; soma += v; }); return { a:a, perto:perto, longe:longe, media:soma/(M.areas.length-1) }; });
+    function rankBars(titulo, tip, arr, campo, cor){
+      var mx = Math.max.apply(null, arr.map(function(x){ return x[campo]; }).concat([1]));
+      return '<div><div class="section-title" style="margin:0 0 6px;" title="'+esc(tip)+'">'+titulo+'</div>'+arr.map(function(x){ return '<div class="oc-row" data-mcarea="'+esc(x.a)+'" style="display:grid; grid-template-columns:minmax(120px,1.4fr) 2fr 34px; gap:8px; align-items:center; padding:3px 2px; font-size:12.5px;"><span>'+esc(x.a)+'</span><div class="vz-bar" style="height:12px;"><i style="width:'+(x[campo]/mx*100).toFixed(1)+'%; background:'+cor+';"></i></div><b class="tabular" style="text-align:right;">'+x[campo]+'</b></div>'; }).join("")+'</div>';
+    }
+    var dem = tot.slice().sort(function(a,b){ return b.perto-a.perto || b.media-a.media; }).slice(0,10);
+    var iso = tot.slice().sort(function(a,b){ return b.longe-a.longe || a.media-b.media; }).slice(0,10);
+    var distr = MC_NIV.map(function(nv){ var q = cont[nv.v]||0, mx = Math.max.apply(null, MC_NIV.map(function(x){ return cont[x.v]||0; }).concat([1]));
+      return '<div class="oc-row" data-mcniv="'+nv.v+'" style="display:grid; grid-template-columns:150px 1fr 54px; gap:8px; align-items:center; padding:4px 2px;" title="'+esc("Quantidade de notas "+nv.v+" na matriz (conta os dois sentidos de cada par). Clique para filtrar a lista abaixo.")+'"><span style="font-weight:700;">'+nv.v+' · '+esc(nv.curto)+'</span><div class="vz-bar" style="height:16px;"><i style="width:'+(q/mx*100).toFixed(1)+'%; background:'+nv.c+';"></i></div><b class="tabular" style="text-align:right;">'+q+'</b></div>'; }).join("");
+    var busca = (F.busca||"").toLowerCase().trim();
+    var lista = P.filter(function(p){ return (F.niv==="all" || mcNiv(p.media).v===+F.niv) && (!busca || (p.a+" "+p.b).toLowerCase().indexOf(busca)>=0); });
+    var ords = { media:["Maior nota (mais próximos)", function(a,b){ return b.media-a.media || a.a.localeCompare(b.a); }], menor:["Menor nota (mais afastados)", function(a,b){ return a.media-b.media || a.a.localeCompare(b.a); }], div:["Divergências primeiro", function(a,b){ return (b.div-a.div) || b.media-a.media; }], nome:["Área A", function(a,b){ return a.a.localeCompare(b.a) || a.b.localeCompare(b.b); }] };
+    lista.sort((ords[F.ord]||ords.media)[1]);
+    var linhas = lista.slice(0,400).map(function(p){ var nv = mcNiv(p.media);
+      return '<tr class="oc-row" data-mcpar="'+p.i+'-'+p.j+'"><td>'+esc(p.a)+'</td><td>'+esc(p.b)+'</td><td style="text-align:center;">'+mcChip(p.ab)+'</td><td style="text-align:center;">'+mcChip(p.ba)+'</td><td class="num tabular" style="font-weight:800;">'+fmtNum(p.media,1)+'</td><td><div class="vz-bar" style="min-width:110px;"><i style="width:'+(p.media*10)+'%; background:'+nv.c+';"></i></div></td><td>'+(p.div?'<span class="chip chip-warning" title="A nota é diferente nos dois sentidos">Divergente</span>':'<span class="chip chip-good">Consistente</span>')+'</td></tr>'; }).join("");
+    var pillsN = [["all","Todos"]].concat(MC_NIV.map(function(x){ return [String(x.v), x.v+" · "+x.curto]; })).map(function(a){ return '<button class="pill'+(F.niv===a[0]?" active":"")+'" data-mcn="'+a[0]+'">'+a[1]+'</button>'; }).join("");
+    host.innerHTML = '<div style="margin-bottom:10px;">'+mcLegenda(cont)+'</div>' +
+      '<div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(300px,1fr)); gap:24px; margin-top:6px;"><div><div class="section-title" style="margin:0 0 6px;" title="Contagem de notas por nível, somando os dois sentidos de todos os pares.">Distribuição das notas</div>'+distr+'</div>' +
+      rankBars("Áreas que mais precisam de vizinhos", "Para cada área, quantidade de outras áreas com nota 8 ou 10 (linha da matriz). Quanto maior, mais difícil é posicioná-la: ela precisa ficar perto de muita gente.", dem, "perto", MC_NIV[0].c) +
+      rankBars("Áreas que mais precisam de isolamento", "Para cada área, quantidade de outras áreas com nota 3 ou 1 (linha da matriz). Quanto maior, mais a área deve ficar afastada das demais.", iso, "longe", MC_NIV[4].c) + '</div>' +
+      '<div class="section-title" style="margin:26px 0 8px;" title="Cada linha é um par de áreas. A média é (nota A→B + nota B→A) ÷ 2. Divergente = as duas notas são diferentes.">Todos os pares de áreas</div>' +
+      '<div style="display:flex; gap:16px; flex-wrap:wrap; align-items:flex-end;"><div class="vz-grp"><span class="t">Nível do par (média)</span><div>'+pillsN+'</div></div><div class="field editable" style="margin:0;"><label>Buscar área</label><input type="text" id="mcBusca" value="'+esc(F.busca)+'" placeholder="nome da área"></div><div class="field editable" style="margin:0;"><label>Ordenar</label><select id="mcOrd">'+Object.keys(ords).map(function(k){ return '<option value="'+k+'"'+(F.ord===k?" selected":"")+'>'+ords[k][0]+'</option>'; }).join("")+'</select></div><span style="flex:1"></span><button class="btn btn-sm" id="mcExpPares">⬇ Exportar Excel</button></div>' +
+      '<div class="table-wrap compact" style="margin-top:10px; max-height:600px;"><table><thead><tr><th>Área A</th><th>Área B</th><th style="text-align:center;" title="Nota da linha de A para B">A → B</th><th style="text-align:center;" title="Nota da linha de B para A">B → A</th><th class="num" title="(A→B + B→A) ÷ 2">Média</th><th>Proximidade</th><th>Consistência</th></tr></thead><tbody>'+linhas+'</tbody></table></div><div class="section-sub" style="margin-top:6px;">'+fmtInt(lista.length)+' pares. Clique num par para abri-lo na Matriz.</div>';
+    ocQ(host, "[data-mcn]", function(b){ b.addEventListener("click", function(){ F.niv = b.getAttribute("data-mcn"); renderMcPares(); }); });
+    ocQ(host, "[data-mcniv]", function(b){ b.addEventListener("click", function(){ F.niv = b.getAttribute("data-mcniv"); renderMcPares(); }); });
+    ocQ(host, "[data-mcarea]", function(b){ b.addEventListener("click", function(){ U.sel = b.getAttribute("data-mcarea"); switchTab("mcArea"); }); });
+    ocQ(host, "[data-mcpar]", function(b){ b.addEventListener("click", function(){ var q = b.getAttribute("data-mcpar").split("-"); U.par = [+q[0], +q[1]]; U.filtro = "all"; switchTab("mcMatriz"); }); });
+    mcEl("mcOrd").addEventListener("change", function(){ F.ord = this.value; renderMcPares(); });
+    var bi = mcEl("mcBusca"); bi.addEventListener("change", function(){ F.busca = this.value; renderMcPares(); });
+    mcEl("mcExpPares").addEventListener("click", function(){ exportRows(lista.map(function(p){ return { "Área A":p.a, "Área B":p.b, "A → B":p.ab, "B → A":p.ba, "Média":p.media, "Nível":mcNiv(p.media).t, "Consistência":p.div?"Divergente":"Consistente" }; }), "matriz_correlacao_pares_"+todayISO()+".xlsx", "Pares", [{wch:30},{wch:30},{wch:8},{wch:8},{wch:8},{wch:28},{wch:14}]); });
+  }
+
+  // ---- Aba: Cadastro (editar, importar, exportar)
+  function mcDraft(){ if (!state.mcDraft) state.mcDraft = JSON.parse(JSON.stringify(state.mc)); return state.mcDraft; }
+  function mcExportAoa(M){
+    var rows = [["Área"].concat(M.areas)]; M.areas.forEach(function(a, i){ rows.push([a].concat(M.vals[i].map(function(v, j){ return i===j ? "X" : v; }))); });
+    rows.push([]); MC_NIV.forEach(function(n){ rows.push([n.v+" = "+n.t]); }); return rows;
+  }
+  function mcExportXlsx(M){
+    var ws = XLSX.utils.aoa_to_sheet(mcExportAoa(M)), wb = XLSX.utils.book_new(); ws["!cols"] = [{wch:32}].concat(M.areas.map(function(){ return {wch:14}; }));
+    XLSX.utils.book_append_sheet(wb, ws, "Matriz"); saveWorkbook(wb, "matriz_correlacao.xlsx");
+  }
+  function mcImportar(file, cb){
+    var fr = new FileReader();
+    fr.onload = function(){
+      try{
+        var wb = XLSX.read(fr.result, { type:"array" }), res = null;
+        wb.SheetNames.forEach(function(nm){
+          if (res) return;
+          var a = XLSX.utils.sheet_to_json(wb.Sheets[nm], { header:1, defval:null, blankrows:false });
+          function tentar(r, labelCol, idx){
+            var row = a[r], heads = idx.map(function(k){ return String(row[k]).trim(); }), map = {};
+            for (var q = r+1; q < a.length; q++){ var lab = a[q][labelCol]; if (typeof lab!=="string" || heads.indexOf(lab.trim())<0) continue; map[lab.trim()] = idx.map(function(k){ return a[q][k]; }); }
+            var areas = heads.filter(function(h){ return map[h]; }); if (areas.length < 2) return null;
+            return { areas:areas, vals:areas.map(function(h, i){ return areas.map(function(h2, j){ if (i===j) return null; var v = parseFloat(map[h][heads.indexOf(h2)]); return isFinite(v) ? Math.min(10, Math.max(1, Math.round(v))) : 5; }); }) };
+          }
+          for (var r = 0; r < a.length && !res; r++){
+            var idx = []; a[r].forEach(function(c, k){ if (typeof c==="string" && c.trim()) idx.push(k); });
+            if (idx.length < 4) continue;
+            res = tentar(r, idx[0], idx.slice(1)) || (idx[0]>0 ? tentar(r, idx[0]-1, idx) : null);
+          }
+        });
+        cb(res ? null : "Não encontrei uma matriz (nomes das áreas na primeira linha e na primeira coluna).", res);
+      }catch(e){ cb("Não foi possível ler o arquivo: "+(e && e.message || e)); }
+    };
+    fr.readAsArrayBuffer(file);
+  }
+  function renderMcCadastro(){
+    var host = mcEl("mcCadastroHost"); if (!host) return;
+    var D = mcDraft(), U = state.mcUi, n = D.areas.length;
+    var sujo = JSON.stringify(D) !== JSON.stringify(state.mc);
+    var th = '<tr><th class="mc-corner">Linha = área · coluna = com quem</th>'+D.areas.map(function(a, j){ return '<th class="mc-col" data-j="'+j+'" title="'+esc(a)+'"><div>'+esc(a)+'</div></th>'; }).join("")+'</tr>';
+    var body = D.areas.map(function(a, i){
+      return '<tr><th class="mc-row" style="display:flex; gap:4px; align-items:center;"><input type="text" class="mc-nome" data-mcnome="'+i+'" value="'+esc(a)+'" style="flex:1; min-width:150px; background:#fff7c2; border:1px solid #e6d36a; border-radius:4px; padding:3px 6px; font:inherit; font-weight:700;"><button class="btn btn-sm" data-mcdel="'+i+'" title="Remover a área '+esc(a)+'" style="padding:2px 7px;">✕</button></th>'+D.vals[i].map(function(v, j){
+        if (i===j) return '<td class="mc-x">✕</td>';
+        return '<td class="mc-c" style="background:'+mcNiv(v).c+';"><input type="number" min="1" max="10" step="1" value="'+v+'" data-mci="'+i+'" data-mcj="'+j+'" class="mc-in" title="'+esc(a+" → "+D.areas[j])+'"></td>';
+      }).join("")+'</tr>';
+    }).join("");
+    host.innerHTML = '<div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;"><button class="btn btn-primary btn-sm" id="mcSalvar">Salvar alterações</button><button class="btn btn-sm" id="mcDescartar"'+(sujo?'':' disabled')+'>Descartar</button><button class="btn btn-sm" id="mcPadrao" title="Volta para a matriz da planilha original (Matriz de Correlação.xlsx). Só vale depois de salvar.">Restaurar planilha original</button><span style="flex:1"></span>' +
+      '<label class="chip chip-neutral" style="cursor:pointer;" title="Ao editar A→B, a nota B→A recebe o mesmo valor."><input type="checkbox" id="mcEsp"'+(U.espelhar?" checked":"")+'> Espelhar (A→B = B→A)</label>' +
+      '<button class="btn btn-sm" id="mcExp" title="Baixa a matriz atual no mesmo formato da planilha original — serve de modelo para importar em massa.">⬇ Baixar modelo / Excel</button><label class="btn btn-sm" style="cursor:pointer;">⬆ Importar Excel<input type="file" id="mcImp" accept=".xlsx,.xls" style="display:none;"></label></div>' +
+      '<div id="mcMsg" class="section-sub" style="margin:8px 0;">'+(sujo?'<span class="chip chip-warning">Há alterações não salvas</span>':'Matriz salva. Edite as células amarelas ou os nomes das áreas.')+'</div>' +
+      '<div style="margin:6px 0 8px;">'+mcLegenda()+'</div><div class="mc-wrap"><table class="mc-t"><thead>'+th+'</thead><tbody>'+body+'</tbody></table></div>' +
+      '<div style="display:flex; gap:8px; align-items:flex-end; margin-top:12px; flex-wrap:wrap;"><div class="field editable" style="margin:0; min-width:260px;"><label>Nova área</label><input type="text" id="mcNova" placeholder="nome da área"></div><button class="btn btn-sm" id="mcAdd">+ Adicionar área</button></div>' +
+      '<div class="section-sub" style="margin-top:8px;">Notas: 10 = quanto mais próximo, melhor · 8 = é bom estar próximo · 5 = indiferente · 3 = é bom estar afastado · 1 = quanto mais longe, melhor. A área nova entra com nota 5 (indiferente) com todas — ajuste depois. Para importar, use o arquivo baixado em "Baixar modelo".</div>';
+    function msg(t){ var m = mcEl("mcMsg"); if (m) m.textContent = t; }
+    ocQ(host, ".mc-in", function(inp){ inp.addEventListener("change", function(){
+      var i = +inp.getAttribute("data-mci"), j = +inp.getAttribute("data-mcj"), v = parseFloat(inp.value); if (!isFinite(v)) v = 5; v = Math.min(10, Math.max(1, Math.round(v))); inp.value = v;
+      D.vals[i][j] = v; inp.parentNode.style.background = mcNiv(v).c;
+      if (U.espelhar){ D.vals[j][i] = v; var o = host.querySelector('.mc-in[data-mci="'+j+'"][data-mcj="'+i+'"]'); if (o){ o.value = v; o.parentNode.style.background = mcNiv(v).c; } }
+      msg("Há alterações não salvas — clique em Salvar alterações.");
+    }); });
+    ocQ(host, ".mc-nome", function(inp){ inp.addEventListener("change", function(){ var v = inp.value.trim(); if (!v){ inp.value = D.areas[+inp.getAttribute("data-mcnome")]; return; } D.areas[+inp.getAttribute("data-mcnome")] = v; renderMcCadastro(); }); });
+    ocQ(host, "[data-mcdel]", function(b){ b.addEventListener("click", function(){
+      var i = +b.getAttribute("data-mcdel"); if (D.areas.length<=2) return;
+      if (!b.getAttribute("data-arm")){ b.setAttribute("data-arm","1"); b.textContent = "Confirmar"; b.style.background = "#d64545"; b.style.color = "#fff"; setTimeout(function(){ if (b.parentNode){ b.removeAttribute("data-arm"); b.textContent = "✕"; b.style.background = ""; b.style.color = ""; } }, 3500); return; }
+      D.areas.splice(i,1); D.vals.splice(i,1); D.vals.forEach(function(r){ r.splice(i,1); }); renderMcCadastro();
+    }); });
+    mcEl("mcAdd").addEventListener("click", function(){ var v = mcEl("mcNova").value.trim(); if (!v || D.areas.indexOf(v)>=0){ avisoTela(v ? "Já existe uma área com esse nome." : "Digite o nome da área."); return; } D.areas.push(v); D.vals.forEach(function(r){ r.push(5); }); D.vals.push(D.areas.map(function(x, j){ return j===D.areas.length-1 ? null : 5; })); renderMcCadastro(); });
+    mcEl("mcEsp").addEventListener("change", function(){ U.espelhar = this.checked; });
+    mcEl("mcSalvar").addEventListener("click", function(){
+      state.mc = JSON.parse(JSON.stringify(D)); state.mcDraft = null; U.par = null;
+      mcSalvarDoc(state.mc).then(function(){ avisoTela("Matriz de correlação salva."); renderMcCadastro(); }).catch(function(){ renderMcCadastro(); });
+    });
+    mcEl("mcDescartar").addEventListener("click", function(){ state.mcDraft = null; renderMcCadastro(); });
+    mcEl("mcPadrao").addEventListener("click", function(){ state.mcDraft = JSON.parse(JSON.stringify(MC_PADRAO)); renderMcCadastro(); msg("Planilha original carregada — clique em Salvar alterações para confirmar."); });
+    mcEl("mcExp").addEventListener("click", function(){ mcExportXlsx(D); });
+    mcEl("mcImp").addEventListener("change", function(){ var f = this.files[0]; if (!f) return; mcImportar(f, function(err, res){ if (err){ avisoTela(err); return; } state.mcDraft = res; renderMcCadastro(); msg("Arquivo importado ("+res.areas.length+" áreas) — revise e clique em Salvar alterações."); }); });
+  }
+
   async function boot(){
     if (SUPA_MODE){
       try{ db = await iniciarSupabase(); }catch(e){ db = null; }
@@ -10350,7 +10656,7 @@
     }
     try{ await autenticar(); }catch(e){ document.getElementById("lgErr").textContent = "Erro: "+(e && e.message || e); return; }
     db = (state.user && state.user.perfil === "admin") ? dbRaw : guardDb(dbRaw); // administrador usa o banco direto, sem camada de bloqueio
-    [initAbastecimentoTab, initPoliticaEstoqueTab, initVencImportTab, initFarolTab, initFarolDiarioTab, subscribe, usuariosSubscribe].forEach(function(fn){
+    [initAbastecimentoTab, initPoliticaEstoqueTab, initVencImportTab, initFarolTab, initFarolDiarioTab, initMatrizCorrelacao, subscribe, usuariosSubscribe].forEach(function(fn){
       try{ fn(); }catch(e){ avisoTela("Erro ao iniciar ("+(fn.name||"módulo")+"): "+(e && e.message || e)); }
     });
     // Antes a tela só desenhava depois que a coleção "contagensHistorico" (pipeline antigo,
