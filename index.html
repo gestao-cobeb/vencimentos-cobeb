@@ -10771,7 +10771,7 @@ var MC_PADRAO = {"areas": ["Regulador", "Picking RGB", "Picking OW", "Segregaç�
     var ign = {}; ML_IGN_PAD.concat(L.ignorar || []).forEach(function(e){ ign[String(e).trim().toUpperCase()] = 1; });
     var cm = (curvas && curvas[base]) || {}, byA = {};
     (doc.t||[]).forEach(function(r){
-      var e = String(r[0]).toUpperCase(); if (ign[e]) return;
+      var e = mlNormEnd(r[0]); if (ign[e]) return;
       var a = byA[e] || (byA[e] = {}), k = String(r[1]), s = a[k] || (a[k] = { c:k, pal:0, semConv:0, q:{} }), p = mlPal(k, r[2], r[3]);
       if (p==null) s.semConv++; else s.pal += p;
       s.q[r[3]] = (s.q[r[3]]||0) + (+r[2]||0);
@@ -10795,15 +10795,16 @@ var MC_PADRAO = {"areas": ["Regulador", "Picking RGB", "Picking OW", "Segregaç�
       pk.push({ end:x.end, prod:prod, skus:sk, fora:fora, achou:achou, st: !prod ? "sem" : (!sk.length ? "vazio" : (fora.length ? "nok" : "ok")), pal:sk.reduce(function(s,k){ return s+k.pal; },0) });
     });
     var foraLayoutPK = Object.keys(byA).filter(function(e){ return /^PK/.test(e) && !seenP[e]; }).map(function(e){ return { end:e, skus:skusDe(e) }; });
-    var camEnds = {}; (L.camara||[]).forEach(function(x){ var e = String(x.end).toUpperCase(); (camEnds[e] = camEnds[e] || []).push(x.prod==null?"":String(x.prod).trim()); });
+    var camEnds = {}; (L.camara||[]).forEach(function(x){ var e = mlNormEnd(x.end); (camEnds[e] = camEnds[e] || []).push(x.prod==null?"":String(x.prod).trim()); });
     Object.keys(camEnds).forEach(function(e){
       var perm = camEnds[e].filter(Boolean), sk = skusDe(e), fora = sk.filter(function(k){ return perm.indexOf(k.c)<0; }), ausentes = perm.filter(function(p){ return !sk.some(function(k){ return k.c===p; }); });
       cf.push({ end:e, perm:perm, skus:sk, fora:fora, ausentes:ausentes, st: !sk.length ? "vazio" : (fora.length ? "nok" : "ok"), pal:sk.reduce(function(s,k){ return s+k.pal; },0) });
     });
     function cnt(a){ var o = { ok:0, nok:0, vazio:0, sem:0 }; a.forEach(function(x){ o[x.st]++; }); o.pct = (o.ok+o.nok)>0 ? o.ok/(o.ok+o.nok)*100 : null; return o; }
+    var cCf = { ok:0, nok:0, vazio:0, sem:0 }; cf.forEach(function(x){ if (!x.skus.length) cCf.vazio++; cCf.ok += x.skus.length-x.fora.length; cCf.nok += x.fora.length; }); cCf.pct = (cCf.ok+cCf.nok)>0 ? cCf.ok/(cCf.ok+cCf.nok)*100 : null;
     var cEst = cnt(est), palTot = est.reduce(function(s,x){ return s+x.pal; },0), palCap = est.filter(function(x){ return x.st!=="vazio"; }).reduce(function(s,x){ return s+x.cap; },0), capAll = est.reduce(function(s,x){ return s+x.cap; },0);
     var palDentro = est.reduce(function(s,x){ return s+x.pal-x.palFora; },0);
-    return { data:data, est:est, pk:pk, cf:cf, foraPA:foraLayoutPA, foraPK:foraLayoutPK, rEst:cEst, rPk:cnt(pk), rCf:cnt(cf), palTot:palTot, palCap:palCap, capAll:capAll, palDentro:palDentro, acima:est.filter(function(x){ return x.cap>0 && x.pal>x.cap*1.0001; }).length };
+    return { data:data, est:est, pk:pk, cf:cf, foraPA:foraLayoutPA, foraPK:foraLayoutPK, rEst:cEst, rPk:cnt(pk), rCf:cCf, palTot:palTot, palCap:palCap, capAll:capAll, palDentro:palDentro, acima:est.filter(function(x){ return x.cap>0 && x.pal>x.cap*1.0001; }).length };
   }
   function mlCtx(){
     var U = state.ml.ui, X = { U:U, base:U.base, meta:state.ml.meta };
@@ -10853,7 +10854,7 @@ var MC_PADRAO = {"areas": ["Regulador", "Picking RGB", "Picking OW", "Segregaç�
   var ML_TIPS = [
     ["aderência à curva", "Endereços de estoque OK ÷ (OK + NOK). Um endereço está OK quando a curva predominante do que está nele (maior volume em paletes) é igual à curva cadastrada do endereço. Vazios não entram."],
     ["aderência ao picking", "Endereços de picking OK ÷ (OK + NOK). OK = só o SKU do layout foi contado no endereço. NOK = apareceu qualquer outro SKU. Vazios e endereços sem produto no layout não entram."],
-    ["aderência à câmara", "Endereços da Câmara Fria OK ÷ (OK + NOK). OK = todos os SKUs contados estão entre os cadastrados no endereço."],
+    ["aderência à câmara", "SKUs contados na câmara que estão cadastrados ÷ todos os SKUs contados na câmara."],
     ["ocupação dos endereços", "Σ paletes contados nos endereços de estoque ÷ Σ capacidade desses endereços (só os que têm contagem). Paletes: PL direto; CX ÷ caixas por palete; LST × caixas por lastro ÷ caixas por palete; UN ÷ unidades por caixa ÷ caixas por palete."],
     ["endereços nok", "Quantidade de endereços (estoque + picking + câmara) classificados como NOK no período."],
     ["curva cad", "Curva cadastrada para o endereço no layout (aba Parâmetros)."],
@@ -11105,7 +11106,7 @@ var MC_PADRAO = {"areas": ["Regulador", "Picking RGB", "Picking OW", "Segregaç�
     var tit = '<span class="section-sub">Verde = produto permitido e contado · cinza tracejado = permitido e não contado · vermelho = produto que não pertence à câmara.</span>';
     var diasM = X.diasMes.map(function(d){ var a = mlAn(X, d); return { d:d, c:a.rCf.pct, e:null, p:null }; });
     host.innerHTML = mlFiltroHtml(X) +
-      '<div class="kpi-grid" style="grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); margin-top:14px;">'+mlKpi("Aderência à câmara", mlPct(ac.pct), mlPeriodoLbl(X), "", mlCorAd(ac.pct, meta))+mlKpi("Endereços OK", fmtInt(ac.ok), dia?"endereços":"endereços-dia", "", ML_COR.ok)+mlKpi("Endereços NOK", fmtInt(ac.nok), dia?"endereços":"endereços-dia", "", ac.nok?ML_COR.nok:ML_COR.ok)+mlKpi("Vazios", fmtInt(ac.vazio), "nada contado")+'</div>' +
+      '<div class="kpi-grid" style="grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); margin-top:14px;">'+mlKpi("Aderência à câmara", mlPct(ac.pct), mlPeriodoLbl(X), "Produtos permitidos ÷ todos os produtos contados na câmara fria (por SKU, já que a câmara é um único endereço).", mlCorAd(ac.pct, meta))+mlKpi("Produtos permitidos", fmtInt(ac.ok), dia?"SKUs contados":"SKUs-dia", "Produtos contados na câmara que estão cadastrados nela.", ML_COR.ok)+mlKpi("Produtos fora", fmtInt(ac.nok), dia?"SKUs que não pertencem":"SKUs-dia", "Produtos contados na câmara que não estão cadastrados nela.", ac.nok?ML_COR.nok:ML_COR.ok)+mlKpi("Câmara vazia", fmtInt(ac.vazio), "dias/endereços sem contagem")+'</div>' +
       '<div style="margin-top:10px;">'+tit+'</div>' + (cards || '<div class="empty" style="margin-top:12px;">Nenhum endereço de câmara fria cadastrado nesta filial.</div>') +
       '<div class="section-title" style="margin:22px 0 4px;">Aderência dia a dia — '+abastPeriodoLabel(U.mes)+' <span class="section-sub" style="font-weight:400;">(clique num dia)</span></div>'+mlLinhasDia(diasM, meta, dia ? U.dia : "");
     mlFiltroBind(host, renderMlCamara); mlTooltips(host);
