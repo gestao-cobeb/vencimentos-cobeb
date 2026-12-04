@@ -368,6 +368,7 @@
   .oc-bul > b{ position:absolute; top:0; height:16px; width:3px; margin-left:-1px; border-radius:1px; }
   .oc-bul > b.cap{ background:#2e9e5a; } .oc-bul > b.pol{ background:#7a4bd1; }
   .oc-kpi{ cursor:pointer; } .oc-kpi.on{ outline:2px solid var(--accent); }
+  .oc-tip{ cursor:help; text-decoration:underline dotted var(--text-muted); text-underline-offset:3px; }
   .oc-hint{ display:flex; gap:8px; flex-wrap:wrap; margin-top:14px; }
   .vz-grp{ display:flex; flex-direction:column; gap:4px; }
   .vz-grp > span.t{ font-size:11px; text-transform:uppercase; letter-spacing:.04em; color:var(--text-muted); font-weight:700; }
@@ -9681,6 +9682,7 @@
       (C.semDados.length ? '<div class="section-sub" style="margin-top:8px;">'+C.semDados.length+' SKU(s) ficaram de fora por falta de dado (sem lead time/venda projetada, sem paletização ou sem curva): '+esc(C.semDados.slice(0,12).map(function(x){ return x.codigo; }).join(", "))+(C.semDados.length>12?"…":"")+'</div>' : '')
       : '<div class="empty">Informe a capacidade e escolha o mês de referência desta filial (e salve) para ver o cálculo.</div>');
     Array.prototype.forEach.call(res.querySelectorAll("[data-ocb]"), function(b){ b.addEventListener("click", function(){ state.ocUi.base = b.getAttribute("data-ocb"); renderOcCapacidade(); }); });
+    ocTooltips(document.getElementById("panel-ocCapacidade"), "cap");
   }
   function renderOcMemoria(){
     var host = document.getElementById("ocMemoriaHost"); if (!host) return;
@@ -9915,6 +9917,7 @@
     var go = '<div class="oc-hint"><span class="section-sub" style="align-self:center;">Aprofunde a análise:</span><button class="btn btn-sm" data-ocgo="ocCurvaEmb">Curva e Embalagem →</button><button class="btn btn-sm" data-ocgo="ocSku">SKUs: real × capacidade × política →</button><button class="btn btn-sm" data-ocgo="ocAnual">Visão anual →</button></div>';
     host.innerHTML = fil + kp + secao("% de ocupação por mês — "+V.ano+" (barras = média do mês · linha roxa = acumulado do ano)", c1) + secao("% de ocupação dia a dia — "+abastPeriodoLabel(V.mes), c2) + c3tit + c3 + go + secao("Dia a dia", tDia) +
       '<div class="section-sub" style="margin-top:8px;">Estoque real = coluna Disponível da 02.05.02 (caixas, sem unidades soltas), convertido em paletes (÷ caixas por palete) e HL (× HL por caixa). Ocupação = real ÷ capacidade da filial. Azul até a meta, amarelo da meta a 100%, vermelho acima de 100%.</div>';
+    ocTooltips(host, "geral");
     Array.prototype.forEach.call(host.querySelectorAll("[data-ocgo]"), function(b){ b.addEventListener("click", function(){ switchTab(b.getAttribute("data-ocgo")); }); });
     Array.prototype.forEach.call(host.querySelectorAll("[data-ocvb]"), function(b){ b.addEventListener("click", function(){ V.base = b.getAttribute("data-ocvb"); renderOcOcupacao(); }); });
     Array.prototype.forEach.call(host.querySelectorAll("[data-ocvm]"), function(b){ b.addEventListener("click", function(){ V.metrica = b.getAttribute("data-ocvm"); renderOcOcupacao(); }); });
@@ -10005,7 +10008,7 @@
   function ocF(v, d){ return v==null ? "—" : fmtNum(v, d==null?1:d); }
   function ocBul(r){
     var mx = Math.max(r.real, r.cap, r.pol, 0.0001)*1.05; function w(v){ return (v/mx*100).toFixed(1); }
-    return '<div class="oc-bul"><i style="width:'+w(r.real)+'%; background:'+OC_COR[r.sit]+';"></i>'+(r.cap>0?'<b class="cap" style="left:'+w(r.cap)+'%"></b>':'')+(r.pol>0?'<b class="pol" style="left:'+w(r.pol)+'%"></b>':'')+'</div>';
+    return '<div class="oc-bul" title="Real: '+fmtNum(r.real,1)+' · Capacidade: '+(r.cap>0?fmtNum(r.cap,1):'—')+' · Política: '+(r.pol>0?fmtNum(r.pol,1):'—')+'"><i style="width:'+w(r.real)+'%; background:'+OC_COR[r.sit]+';"></i>'+(r.cap>0?'<b class="cap" style="left:'+w(r.cap)+'%"></b>':'')+(r.pol>0?'<b class="pol" style="left:'+w(r.pol)+'%"></b>':'')+'</div>';
   }
   function ocDonut(items, centro, attr){
     var tot = items.reduce(function(s,x){ return s+x.v; },0); if (!(tot>0)) return '<div class="empty">Sem dados.</div>';
@@ -10032,6 +10035,109 @@
   }
   function ocIrSku(code){ state.ocView.sku = code; switchTab("ocSku"); }
 
+  // ---- Dicas (aparecem ao passar o mouse) explicando como cada número é calculado
+  var OC_TIPS = {
+    geral: [
+      ["capacidade", "Capacidade da filial, informada na aba Capacidade (em paletes).\nEm HL = soma, SKU a SKU, de (capacidade em paletes × HL por palete do SKU)."]
+    ],
+    sku: [
+      ["capacidade", "Capacidade do SKU = capacidade da curva × peso do SKU na Política do mês de referência (política do SKU ÷ soma da política da curva).\nEm HL = paletes × HL por palete do SKU."]
+    ],
+    curva: [
+      ["capacidade", "Soma da capacidade dos SKUs do grupo (curva ou embalagem).\nCapacidade do SKU = capacidade da curva × peso do SKU na Política do mês de referência."]
+    ],
+    anual: [
+      ["capacidade", "Capacidade da filial (aba Capacidade). É a mesma em todos os meses; em HL = Σ (capacidade em paletes × HL por palete de cada SKU)."]
+    ],
+    cap: [
+      ["capacidade total", "Capacidade física do armazém, em paletes. É o valor que você informa."],
+      ["curva a", "Capacidade da curva A em paletes. Vazio = automático: capacidade total × (paletes da curva na Política do mês de referência ÷ total da Política)."],
+      ["curva b", "Capacidade da curva B em paletes. Vazio = automático (mesma regra da curva A)."],
+      ["curva c", "Capacidade da curva C em paletes. Vazio = automático (mesma regra da curva A)."],
+      ["mês de referência", "Mês da Política de Estoque cujo peso por SKU reparte a capacidade. A aderência mostra o quanto o mix do mês se parece com a média dos meses (100% = igual)."],
+      ["capacidade (paletes)", "Capacidade total da filial, em paletes (parâmetro)."],
+      ["capacidade (hl)", "Capacidade em HL = Σ SKUs (capacidade do SKU em paletes × HL por palete do SKU)."],
+      ["capacidade (pal)", "Capacidade em paletes da curva ou do SKU: capacidade da curva × peso do SKU na Política do mês de referência."],
+      ["hl / palete", "HL médio por palete = capacidade em HL ÷ capacidade em paletes."],
+      ["hl/palete", "HL por palete do SKU = HL por caixa × caixas por palete (cadastro 01.11)."],
+      ["política (pal)", "Objetivo de estoque do SKU no mês de referência, em paletes (Mínimo + venda/dia × lead time ÷ HL por palete)."],
+      ["% na curva", "Política do SKU ÷ política total da curva dele. É o peso usado para repartir a capacidade."],
+      ["capacidade por sku", "Capacidade do SKU = % na curva × capacidade da curva. Em HL = paletes × HL por palete."],
+      ["capacidade em hl", "Capacidade da filial convertida em HL a partir da Política de Estoque."],
+      ["skus considerados", "SKUs com política, paletização no catálogo e curva. Os demais ficam de fora do cálculo."],
+      ["curvas automáticas", "As curvas estavam em branco: a capacidade de cada uma foi calculada pelo % de paletes dela na Política do mês de referência."],
+      ["meta de ocupação", "Meta usada nas cores: azul até a meta, amarelo da meta a 100%, vermelho acima de 100%."]
+    ],
+    comum: [
+      ["ocupação média do mês", "Média das ocupações diárias do mês.\nOcupação do dia = estoque real do dia ÷ capacidade da filial (na unidade escolhida: paletes ou HL)."],
+      ["acumulado do ano", "Média das ocupações diárias de janeiro até o mês escolhido."],
+      ["meta de ocupação", "Meta definida na aba Capacidade. Azul = até a meta · amarelo = da meta a 100% · vermelho = acima de 100%."],
+      ["palete médio", "Média dos estoques diários do mês, em paletes (caixas ÷ caixas por palete)."],
+      ["hl médio", "Média dos estoques diários do mês, em HL (caixas × HL por caixa)."],
+      ["palete máximo", "Maior estoque diário do mês, em paletes (pico)."],
+      ["hl máximo", "Maior estoque diário do mês, em HL (pico)."],
+      ["último dia", "Ocupação do último dia importado do mês."],
+      ["skus (último dia)", "Quantidade de SKUs com estoque no último dia. O aviso aparece se algum não tem paletização/HL no catálogo 01.11."],
+      ["real ÷ capacidade", "Ocupação = real médio do mês ÷ capacidade."],
+      ["real ÷ política", "Quanto o estoque real representa do objetivo da Política de Estoque. 100% = exatamente no objetivo."],
+      ["real × capacidade × política", "Barra = real · traço verde = capacidade · traço roxo = política. A escala de cada linha é a maior das três."],
+      ["real", "Estoque real = coluna Disponível da 02.05.02 (caixas, sem soltas).\nPaletes = caixas ÷ caixas por palete (01.11). HL = caixas × HL por caixa.\nSKU em dúzia: caixas por palete ÷ 2 e HL por caixa × 2.\nNo mês/período = média dos dias."],
+      ["política", "Política de Estoque (objetivo) do mês escolhido: Mínimo (estoque de segurança) + venda/dia × lead time, convertido em paletes/HL. Vem da aba Política de Estoque."],
+      ["% ocup", "Ocupação = real ÷ capacidade. Azul até a meta, amarelo da meta a 100%, vermelho acima."],
+      ["% ocupação", "Ocupação = real ÷ capacidade. Azul até a meta, amarelo da meta a 100%, vermelho acima."],
+      ["situação", "Acima da capacidade = real > capacidade (+2% de folga).\nAcima da política = real > política (+2%).\nAbaixo de 50% da política = risco de ruptura.\nDentro = demais casos.\nSem parâmetro = tem estoque, mas não tem capacidade nem política."],
+      ["acima da capacidade", "SKUs com real maior que a capacidade (folga de 2%). O excesso = Σ (real − capacidade) desses SKUs. Clique para filtrar a tabela."],
+      ["acima da política", "SKUs com real maior que a política do mês (folga de 2%), ainda dentro da capacidade. Clique para filtrar."],
+      ["abaixo de 50% da política", "SKUs com real abaixo de metade da política: risco de ruptura. Clique para filtrar."],
+      ["dentro do esperado", "SKUs sem estouro de capacidade, sem excesso sobre a política e com pelo menos 50% dela."],
+      ["sem parâmetro", "SKUs com estoque, mas sem capacidade nem política (sem curva, venda projetada, lead time ou paletização)."],
+      ["sem capacidade/política", "SKU com estoque, mas sem capacidade nem política calculadas."],
+      ["maiores estouros", "Top 10 SKUs com real acima da capacidade, ordenados por real − capacidade."],
+      ["maior excesso", "Top 10 SKUs com real acima da política, ordenados por real − política."],
+      ["maiores faltas", "Top 10 SKUs com real abaixo da política, ordenados por política − real."],
+      ["todos os skus", "Todos os SKUs com estoque, capacidade ou política no período. Use os filtros de situação, curva e busca."],
+      ["~ocupação por curva", "Real da curva = soma do estoque dos SKUs dela (curva ABC por venda).\nCapacidade da curva = capacidade da filial × % de paletes da curva na Política do mês de referência (ou o valor digitado na aba Capacidade).\n% = real ÷ capacidade. Clique para abrir o Pareto."],
+      ["~estoque por embalagem", "Estoque agrupado pela embalagem do catálogo 01.11.\nCapacidade da embalagem = soma da capacidade dos SKUs dela. % do estoque = participação no total. Clique para abrir o Pareto."],
+      ["embalagem", "Embalagem do SKU conforme o catálogo 01.11."],
+      ["paletes", "Estoque real em paletes = caixas ÷ caixas por palete."],
+      ["hl", "Estoque real em hectolitros = caixas × HL por caixa."],
+      ["% do estoque", "Participação da embalagem no estoque total do período."],
+      ["% do grupo", "Participação do SKU dentro da curva ou embalagem aberta."],
+      ["% acumulado", "Soma acumulada das participações, do maior para o menor SKU (Pareto)."],
+      ["curva", "Curva ABC do SKU, calculada pelo hecto vendido (aba Curva ABC)."],
+      ["~pareto", "Ranking dos SKUs do grupo que mais ocupam espaço, do maior para o menor estoque real, com % acumulado."],
+      ["pico no mês", "Maior estoque diário do mês."],
+      ["dias acima da capacidade", "Quantidade de dias do mês em que o real superou a capacidade."],
+      ["~% de ocupação por mês", "Barras = média do mês (real ÷ capacidade). Linha roxa = acumulado do ano."],
+      ["~% de ocupação dia a dia", "Cada barra = ocupação do dia = estoque real ÷ capacidade da filial."],
+      ["~por dia × capacidade", "Linha laranja = estoque real de cada dia. Linha verde = capacidade da filial na unidade escolhida (paletes ou HL)."],
+      ["~política × real por mês", "Política = soma do objetivo dos SKUs no mês (só meses com Política calculada).\nReal = média diária do estoque. Capacidade = parâmetro da filial.\nClique numa barra para abrir os SKUs do mês."],
+      ["mês a mês", "Uma linha por mês do ano. Clique para abrir os SKUs do mês."],
+      ["dia a dia", "Estoque e ocupação de cada dia do mês."],
+      ["% palete", "Paletes reais do dia ÷ capacidade em paletes."],
+      ["% hl", "HL real do dia ÷ capacidade em HL."],
+      ["skus", "Quantidade de SKUs com estoque no dia."],
+      ["ocupação", "Barra de ocupação = real médio ÷ capacidade (a barra enche até 100%; o % ao lado mostra o valor real)."],
+      ["período", "Média do mês ou um dia específico (usa o estoque daquele dia)."],
+      ["market place", "Fora = exclui os produtos de Market Place do estoque. Incluir = soma tudo."],
+      ["unidade", "Paletes ou HL. Vale para todos os números e gráficos."],
+      ["métrica", "Paletes ou HL. Vale para todos os números e gráficos."],
+      ["filial", "Uma filial ou todas somadas."]
+    ]
+  };
+  function ocTooltips(host, scope){
+    if (!host) return;
+    var D = (OC_TIPS[scope] || []).concat(OC_TIPS.comum);
+    ocQ(host, ".kpi .label, th, .section-title, .field label, .vz-grp > span.t, .chip, button.pill[data-ocsit]", function(e){
+      if (e.getAttribute("title")) return;
+      var t = (e.textContent || "").trim().toLowerCase();
+      for (var i = 0; i < D.length; i++){
+        var k = D[i][0], hit = k.charAt(0)==="~" ? t.indexOf(k.slice(1))>=0 : t.indexOf(k)===0;
+        if (hit){ e.setAttribute("title", D[i][1]); e.classList.add("oc-tip"); break; }
+      }
+    });
+  }
+
   // ---- Aba: Curva e Embalagem
   function renderOcCurvaEmb(){
     var host = document.getElementById("ocCurvaEmbHost"); if (!host) return;
@@ -10050,7 +10156,7 @@
     var donutC = ocDonut(cvArr.map(function(x){ return { k:x.c, v:x.real, color:ccor[x.c], l:"Curva "+x.c }; }), [X.un, fmtNum(totReal,0)], "data-occv");
     var maxB = Math.max.apply(null, cvArr.map(function(x){ return Math.max(x.real, x.cap); }).concat([1]));
     var barsC = cvArr.map(function(x){ var p = x.cap>0 ? x.real/x.cap*100 : null;
-      return '<div class="oc-row" data-occv="'+x.c+'" style="padding:10px 8px; border-bottom:1px solid var(--border);'+(V.drill && V.drill.t==="curva" && V.drill.v===x.c ? ' background:var(--accent-soft);':'')+'"><div style="display:flex; align-items:baseline; gap:10px;"><span style="display:inline-block; width:14px; height:14px; border-radius:3px; background:'+ccor[x.c]+';"></span><b style="font-size:18px;">Curva '+x.c+'</b><span class="section-sub">'+fmtInt(x.n)+' SKUs · '+fmtNum(totReal?x.real/totReal*100:0,1)+'% do estoque</span><span style="flex:1"></span><b style="font-size:20px; color:'+colr(p)+';">'+(p==null?"sem capacidade":fmtNum(p,1)+"%")+'</b></div>' +
+      return '<div class="oc-row" data-occv="'+x.c+'" title="Curva '+x.c+': real = soma do estoque dos SKUs da curva; capacidade = capacidade da filial × % de paletes da curva na Política do mês de referência (ou o valor digitado). % = real ÷ capacidade. Clique para abrir o Pareto." style="padding:10px 8px; border-bottom:1px solid var(--border);'+(V.drill && V.drill.t==="curva" && V.drill.v===x.c ? ' background:var(--accent-soft);':'')+'"><div style="display:flex; align-items:baseline; gap:10px;"><span style="display:inline-block; width:14px; height:14px; border-radius:3px; background:'+ccor[x.c]+';"></span><b style="font-size:18px;">Curva '+x.c+'</b><span class="section-sub">'+fmtInt(x.n)+' SKUs · '+fmtNum(totReal?x.real/totReal*100:0,1)+'% do estoque</span><span style="flex:1"></span><b style="font-size:20px; color:'+colr(p)+';">'+(p==null?"sem capacidade":fmtNum(p,1)+"%")+'</b></div>' +
         '<div style="margin-top:6px; display:grid; grid-template-columns:70px 1fr 90px; gap:6px; align-items:center; font-size:12px;"><span>Real</span><div class="vz-bar" style="height:12px;"><i style="width:'+(x.real/maxB*100).toFixed(1)+'%; background:'+colr(p)+';"></i></div><b class="tabular" style="text-align:right;">'+fmtNum(x.real,0)+'</b>' +
         '<span>Capacidade</span><div class="vz-bar" style="height:12px;"><i style="width:'+(x.cap/maxB*100).toFixed(1)+'%; background:#2e9e5a;"></i></div><b class="tabular" style="text-align:right;">'+(x.cap>0?fmtNum(x.cap,0):"—")+'</b></div></div>'; }).join("");
     var embArr = Object.keys(em).map(function(k){ return em[k]; }).filter(function(x){ return x.real>0; }).sort(function(a,b){ return b.real-a.real; });
@@ -10070,6 +10176,7 @@
       '<div class="section-sub" style="margin-top:6px;">Rosca = participação de cada curva no estoque real. % = real ÷ capacidade da curva (azul até a meta, amarelo da meta a 100%, vermelho acima). Clique para abrir o Pareto.</div>' + drillC +
       '<div class="section-title" style="margin:26px 0 6px;">Estoque por embalagem — '+per+'</div><div style="display:grid; grid-template-columns:minmax(260px,1fr) minmax(300px,1.6fr); gap:18px; align-items:start;"><div><div style="display:flex; justify-content:center;">'+donutE+'</div><div style="margin-top:8px;">'+legendaE+'</div></div><div>'+tEmb+'</div></div>' + drillE +
       (D.polOk ? '' : '<div class="section-sub" style="margin-top:8px;">Obs.: não há Política de Estoque para '+abastPeriodoLabel(D.mes)+'; a política exibida usa o mês de referência.</div>');
+    ocTooltips(host, "curva");
     ocFiltroBind(host, renderOcCurvaEmb);
     ocQ(host, "[data-occv]", function(e){ e.addEventListener("click", function(){ var v = e.getAttribute("data-occv"); V.drill = (V.drill && V.drill.t==="curva" && V.drill.v===v) ? null : { t:"curva", v:v }; renderOcCurvaEmb(); }); });
     ocQ(host, "[data-ocem]", function(e){ e.addEventListener("click", function(){ var v = e.getAttribute("data-ocem"); V.drill = (V.drill && V.drill.t==="emb" && V.drill.v===v) ? null : { t:"emb", v:v }; renderOcCurvaEmb(); }); });
@@ -10129,6 +10236,7 @@
       '<div class="table-wrap compact" style="margin-top:10px; max-height:640px;"><table><thead><tr><th>SKU</th><th>Produto</th><th style="text-align:center;">Curva</th><th class="num">Real ('+X.un+')</th><th class="num">Capacidade</th><th class="num">Política</th><th class="num">% ocup.</th><th>Real × capacidade × política</th><th>Situação</th></tr></thead><tbody>'+linhas+'</tbody></table></div>' +
       '<div class="section-sub" style="margin-top:6px;">'+(lista.length>LIM?'Mostrando '+LIM+' de '+lista.length+' SKUs — use os filtros ou exporte. ':fmtInt(lista.length)+' SKUs. ')+'Barra = real · traço verde = capacidade · traço roxo = política. Capacidade = distribuição da capacidade da filial pelo peso do SKU na Política do mês de referência; política = objetivo do mês escolhido'+(D.polOk?'':' (sem política para este mês: usando o mês de referência)')+'.</div>';
     host.innerHTML = ocFiltroHtml(X, true) + kp + rk + ev + tbl;
+    ocTooltips(host, "sku");
     ocFiltroBind(host, renderOcSku);
     ocQ(host, "[data-ocsit]", function(e){ e.addEventListener("click", function(){ var v = e.getAttribute("data-ocsit"); F.sit = (F.sit===v && v!=="all") ? "all" : v; renderOcSku(); }); });
     ocQ(host, "[data-occvf]", function(e){ e.addEventListener("click", function(){ F.curva = e.getAttribute("data-occvf"); renderOcSku(); }); });
@@ -10187,6 +10295,7 @@
     host.innerHTML = ocFiltroHtml(X, false).replace(/<div class="vz-grp"><span class="t">Mês<\/span>[\s\S]*?<\/select><\/div><\/div><\/div>/, '') + kp +
       '<div class="section-title" style="margin:20px 0 6px;">'+V.ano+' — política × real por mês</div>'+leg+g + '<div class="section-title" style="margin:18px 0 0;">Mês a mês</div>'+tb +
       '<div class="section-sub" style="margin-top:8px;">Política = soma do estoque objetivo dos SKUs no mês (só meses com Política de Estoque calculada). Capacidade = parâmetro da aba Capacidade. Real = média diária do estoque da 02.05.02. Clique num mês (barra ou linha) para abrir os SKUs dele.</div>';
+    ocTooltips(host, "anual");
     ocFiltroBind(host, renderOcAnual);
     ocQ(host, "[data-ocmes]", function(e){ e.addEventListener("click", function(){ V.mes = e.getAttribute("data-ocmes"); V.dia = ""; V.ano = V.mes.slice(0,4); switchTab("ocSku"); }); });
   }
