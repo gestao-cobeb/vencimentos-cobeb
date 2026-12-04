@@ -444,6 +444,11 @@
         <h3 style="color:#b25e00;">Matriz de Correlação</h3>
         <p>Quais áreas do armazém devem ficar perto ou longe uma da outra</p>
       </button>
+      <button type="button" class="hub-card" data-hubmod="aderencia">
+        <div class="hub-ico" style="background:#e8eefc;">🎯</div>
+        <h3 style="color:#2f5fc0;">Aderência ao Layout e Curva ABC</h3>
+        <p>Endereços de estoque, picking e câmara fria × contagem diária</p>
+      </button>
       <button type="button" class="hub-card" data-hubmod="usuarios" id="hubCardUsuarios" style="display:none;">
         <div class="hub-ico" style="background:#e8f6ee;">👥</div>
         <h3 style="color:#177245;">Usuários</h3>
@@ -468,6 +473,7 @@
     <button class="module-btn" data-modulo="curvaabc">📊 Curva ABC</button>
     <button class="module-btn" data-modulo="ocupacao">🏭 Ocupação de Estoque</button>
     <button class="module-btn" data-modulo="matriz">🧭 Matriz de Correlação</button>
+    <button class="module-btn" data-modulo="aderencia">🎯 Aderência ao Layout</button>
     <button class="module-btn" data-modulo="usuarios" id="btnModUsuarios" style="display:none;">👥 Usuários</button>
     <span class="user-chip" id="userChip"></span>
   </div>
@@ -483,6 +489,13 @@
     <button class="tab-btn" data-tab="vendaZero">Venda Zero</button>
     <button class="tab-btn" data-tab="curvaAbc">Curva ABC</button>
     <button class="tab-btn" data-tab="curvaMkt">Market Place</button>
+    <button class="tab-btn" data-tab="mlVisao">Visão Geral</button>
+    <button class="tab-btn" data-tab="mlCurva">Aderência à Curva</button>
+    <button class="tab-btn" data-tab="mlPicking">Picking</button>
+    <button class="tab-btn" data-tab="mlCamara">Câmara Fria</button>
+    <button class="tab-btn" data-tab="mlReinc">Reincidências</button>
+    <button class="tab-btn" data-tab="mlMapa">Endereço × Produto × Curva</button>
+    <button class="tab-btn" data-tab="mlParam">Parâmetros e Importação</button>
     <button class="tab-btn" data-tab="mcMatriz">Matriz</button>
     <button class="tab-btn" data-tab="mcArea">Por Área</button>
     <button class="tab-btn" data-tab="mcPares">Pares e Rankings</button>
@@ -900,6 +913,62 @@
     </div>
   </section>
 
+  <section class="panel" id="panel-mlVisao">
+    <div class="card card-pad">
+      <div class="section-title">Visão geral da aderência</div>
+      <div class="section-sub">Aderência acumulada por mês, ano e dia, comparando o layout cadastrado com a contagem diária.</div>
+      <div id="mlVisaoHost" style="margin-top:12px;"></div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-mlCurva">
+    <div class="card card-pad">
+      <div class="section-title">Aderência à curva ABC — estoque</div>
+      <div class="section-sub">Curva cadastrada de cada endereço de estoque × curva real dos SKUs contados nele. Clique num endereço para ver os SKUs.</div>
+      <div id="mlCurvaHost" style="margin-top:12px;"></div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-mlPicking">
+    <div class="card card-pad">
+      <div class="section-title">Aderência ao layout do picking</div>
+      <div class="section-sub">O SKU cadastrado em cada endereço de picking × o que foi contado.</div>
+      <div id="mlPickingHost" style="margin-top:12px;"></div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-mlCamara">
+    <div class="card card-pad">
+      <div class="section-title">Aderência ao layout da câmara fria</div>
+      <div class="section-sub">SKUs permitidos em cada endereço da câmara fria × o que foi contado.</div>
+      <div id="mlCamaraHost" style="margin-top:12px;"></div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-mlReinc">
+    <div class="card card-pad">
+      <div class="section-title">Reincidências de endereços e produtos</div>
+      <div class="section-sub">Endereços e produtos que ficam fora do layout repetidamente.</div>
+      <div id="mlReincHost" style="margin-top:12px;"></div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-mlMapa">
+    <div class="card card-pad">
+      <div class="section-title">Endereço × produto × curva</div>
+      <div class="section-sub">Cada endereço, SKU, curva do layout, curva real e status OK/NOK em um dia.</div>
+      <div id="mlMapaHost" style="margin-top:12px;"></div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-mlParam">
+    <div class="card card-pad">
+      <div class="section-title">Parâmetros e importação</div>
+      <div class="section-sub">Cadastro manual, modelo para baixar, importação em massa do layout e da contagem diária.</div>
+      <div id="mlParamHost" style="margin-top:12px;"></div>
+    </div>
+  </section>
+
   <section class="panel" id="panel-mcMatriz">
     <div class="card card-pad">
       <div class="section-title">Matriz de correlação de atividades</div>
@@ -1216,6 +1285,7 @@
     curvaabc: ["curvaAbc", "curvaMkt"],
     matriz: ["mcMatriz", "mcArea", "mcPares", "mcCadastro"],
     ocupacao: ["ocOcupacao", "ocCurvaEmb", "ocSku", "ocAnual", "ocCapacidade", "ocMemoria"],
+    aderencia: ["mlVisao", "mlCurva", "mlPicking", "mlCamara", "mlReinc", "mlMapa", "mlParam"],
     usuarios: ["usuarios"]
   };
   function moduloDaAba(tab){
@@ -8750,6 +8820,13 @@
     vendaZero: [function(){ if (typeof renderVendaZeroTab === "function") renderVendaZeroTab(); }],
     curvaAbc: [function(){ renderCurvaAbc("total"); }],
     curvaMkt: [function(){ renderCurvaAbc("mkt"); }],
+    mlVisao: [function(){ renderMlVisao(); }],
+    mlCurva: [function(){ renderMlCurva(); }],
+    mlPicking: [function(){ renderMlPicking(); }],
+    mlCamara: [function(){ renderMlCamara(); }],
+    mlReinc: [function(){ renderMlReinc(); }],
+    mlMapa: [function(){ renderMlMapa(); }],
+    mlParam: [function(){ renderMlParam(); }],
     mcMatriz: [function(){ renderMcMatriz(); }],
     mcArea: [function(){ renderMcArea(); }],
     mcPares: [function(){ renderMcPares(); }],
@@ -10639,6 +10716,501 @@ var MC_PADRAO = {"areas": ["Regulador", "Picking RGB", "Picking OW", "Segregaç�
     mcEl("mcPadrao").addEventListener("click", function(){ state.mcDraft = JSON.parse(JSON.stringify(MC_PADRAO)); renderMcCadastro(); msg("Planilha original carregada — clique em Salvar alterações para confirmar."); });
     mcEl("mcExp").addEventListener("click", function(){ mcExportXlsx(D); });
     mcEl("mcImp").addEventListener("change", function(){ var f = this.files[0]; if (!f) return; mcImportar(f, function(err, res){ if (err){ avisoTela(err); return; } state.mcDraft = res; renderMcCadastro(); msg("Arquivo importado ("+res.areas.length+" áreas) — revise e clique em Salvar alterações."); }); });
+  }
+
+  // ======================= Aderência ao Layout e à Curva ABC (endereços × contagem diária) =======================
+  state.ml = { lay:{}, dias:{}, meta:90, carregado:false, ui:{ base:BASES[0], per:"dia", ano:"", mes:"", dia:"", end:"", sf:{ st:"all", cv:"all", busca:"" }, mapa:{ local:"all", st:"all", busca:"" }, rf:{ tipo:"est" }, par:{ sec:"est", busca:"", imp:null } } };
+  var ML_IGN_PAD = ["PA999"];
+  var ML_COR = { ok:"#2e9e5a", nok:"#d64545", vazio:"#9aa3ad", sem:"#e0a800" };
+  var ML_ST = { ok:"OK", nok:"NOK", vazio:"Vazio", sem:"Sem produto no layout" };
+  function mlSlug(b){ return peBaseSlug(b); }
+  function mlCarregar(){
+    if (state.ml.carregado || !db) return; state.ml.carregado = true;
+    try{ db.collection("layoutEnderecos").onSnapshot(function(qs){
+      var m = {}; qs.docs.forEach(function(d){ m[d.id] = d.data(); });
+      state.ml.lay = m; if (m._params && m._params.meta) state.ml.meta = +m._params.meta || 90; scheduleRender();
+    }, function(){}); }catch(e){}
+    try{ db.collection("layoutContagemDia").onSnapshot(function(qs){
+      var m = {}; qs.docs.forEach(function(d){ m[d.id] = d.data(); });
+      state.ml.dias = m; scheduleRender();
+    }, function(){}); }catch(e){}
+  }
+  // quantidade contada -> paletes (mesma lógica de unidades do módulo de Vencimentos: PL, LST, CX, UN, BR)
+  function mlPal(cod, q, u){
+    var p = effectiveParams(cod), cat = state.peCatalogo[cod] || {}, cxPal = p.caixasPorPallet>0 ? p.caixasPorPallet : (cat.caixasPorPallet>0 ? cat.caixasPorPallet*((state.duziaSet && state.duziaSet[cod])?1:1) : 0);
+    u = String(u||"").toUpperCase(); q = +q || 0;
+    if (u==="PL") return q;
+    if (!(cxPal>0)) return null;
+    if (u==="CX") return q*(p.duzia?2:1)/cxPal;
+    if (u==="BR") return q/cxPal;
+    if (u==="LST") return p.caixasPorLastro>0 ? q*p.caixasPorLastro/cxPal : null;
+    if (u==="UN") return p.unidadesPorCaixa>0 ? q/p.unidadesPorCaixa/cxPal : null;
+    return null;
+  }
+  function mlEmb(c){ var p = effectiveParams(c), cat = state.peCatalogo[c] || {}; return p.embalagem || cat.embalagem || "Sem embalagem"; }
+  function mlDesc(c){ var p = effectiveParams(c), cat = state.peCatalogo[c] || {}; return cat.descricao || p.descricao || ""; }
+  function mlLay(base){ return state.ml.lay[mlSlug(base)] || null; }
+  function mlDatas(base){ var o = {}; Object.keys(state.ml.dias).forEach(function(id){ var d = state.ml.dias[id]; if (d.base===base) o[d.data] = 1; }); return Object.keys(o).sort(); }
+  // análise de um dia de contagem de uma base
+  function mlDia(base, data, curvas){
+    var L = mlLay(base), doc = state.ml.dias[mlSlug(base)+"-"+data]; if (!L || !doc) return null;
+    var ign = {}; (L.ignorar || ML_IGN_PAD).forEach(function(e){ ign[String(e).trim().toUpperCase()] = 1; });
+    var cm = (curvas && curvas[base]) || {}, byA = {};
+    (doc.t||[]).forEach(function(r){
+      var e = String(r[0]).toUpperCase(); if (ign[e]) return;
+      var a = byA[e] || (byA[e] = {}), k = String(r[1]), s = a[k] || (a[k] = { c:k, pal:0, semConv:0, q:{} }), p = mlPal(k, r[2], r[3]);
+      if (p==null) s.semConv++; else s.pal += p;
+      s.q[r[3]] = (s.q[r[3]]||0) + (+r[2]||0);
+    });
+    function skusDe(e){ var a = byA[String(e).toUpperCase()]; return a ? Object.keys(a).map(function(k){ var s = a[k]; s.curva = cm[k] || null; s.emb = mlEmb(k); s.desc = mlDesc(k); return s; }).sort(function(x,y){ return y.pal-x.pal; }) : []; }
+    var est = [], seenE = {}, pk = [], cf = [];
+    (L.estoque||[]).forEach(function(x){
+      var e = String(x.end).toUpperCase(); if (ign[e]) return; seenE[e] = 1;
+      var sk = skusDe(e), pal = sk.reduce(function(s,k){ return s+k.pal; },0), cap = +x.cap || 0, porCv = {};
+      sk.forEach(function(k){ var c = k.curva || "—"; porCv[c] = (porCv[c]||0)+k.pal; });
+      var pred = null, mx = -1; Object.keys(porCv).forEach(function(c){ if (porCv[c]>mx){ mx = porCv[c]; pred = c; } });
+      if (sk.length && !(pal>0)) pred = (sk[0].curva || "—");
+      var fora = sk.filter(function(k){ return (k.curva || "—") !== x.curva; }), palFora = fora.reduce(function(s,k){ return s+k.pal; },0);
+      est.push({ end:x.end, curvaCad:x.curva, cap:cap, skus:sk, pal:pal, ocup:cap>0 ? pal/cap*100 : null, pred:pred, fora:fora, palFora:palFora, st: !sk.length ? "vazio" : (pred===x.curva ? "ok" : "nok"), misto:sk.length>1 });
+    });
+    var foraLayoutPA = Object.keys(byA).filter(function(e){ return /^PA/.test(e) && !seenE[e]; }).map(function(e){ return { end:e, skus:skusDe(e) }; });
+    var seenP = {};
+    (L.picking||[]).forEach(function(x){
+      var e = String(x.end).toUpperCase(); seenP[e] = 1; var sk = skusDe(e), prod = x.prod==null || x.prod==="" ? "" : String(x.prod).trim();
+      var fora = prod ? sk.filter(function(k){ return k.c!==prod; }) : [], achou = sk.some(function(k){ return k.c===prod; });
+      pk.push({ end:x.end, prod:prod, skus:sk, fora:fora, achou:achou, st: !prod ? "sem" : (!sk.length ? "vazio" : (fora.length ? "nok" : "ok")), pal:sk.reduce(function(s,k){ return s+k.pal; },0) });
+    });
+    var foraLayoutPK = Object.keys(byA).filter(function(e){ return /^PK/.test(e) && !seenP[e]; }).map(function(e){ return { end:e, skus:skusDe(e) }; });
+    var camEnds = {}; (L.camara||[]).forEach(function(x){ var e = String(x.end).toUpperCase(); (camEnds[e] = camEnds[e] || []).push(x.prod==null?"":String(x.prod).trim()); });
+    Object.keys(camEnds).forEach(function(e){
+      var perm = camEnds[e].filter(Boolean), sk = skusDe(e), fora = sk.filter(function(k){ return perm.indexOf(k.c)<0; }), ausentes = perm.filter(function(p){ return !sk.some(function(k){ return k.c===p; }); });
+      cf.push({ end:e, perm:perm, skus:sk, fora:fora, ausentes:ausentes, st: !sk.length ? "vazio" : (fora.length ? "nok" : "ok"), pal:sk.reduce(function(s,k){ return s+k.pal; },0) });
+    });
+    function cnt(a){ var o = { ok:0, nok:0, vazio:0, sem:0 }; a.forEach(function(x){ o[x.st]++; }); o.pct = (o.ok+o.nok)>0 ? o.ok/(o.ok+o.nok)*100 : null; return o; }
+    var cEst = cnt(est), palTot = est.reduce(function(s,x){ return s+x.pal; },0), palCap = est.filter(function(x){ return x.st!=="vazio"; }).reduce(function(s,x){ return s+x.cap; },0), capAll = est.reduce(function(s,x){ return s+x.cap; },0);
+    var palDentro = est.reduce(function(s,x){ return s+x.pal-x.palFora; },0);
+    return { data:data, est:est, pk:pk, cf:cf, foraPA:foraLayoutPA, foraPK:foraLayoutPK, rEst:cEst, rPk:cnt(pk), rCf:cnt(cf), palTot:palTot, palCap:palCap, capAll:capAll, palDentro:palDentro, acima:est.filter(function(x){ return x.cap>0 && x.pal>x.cap*1.0001; }).length };
+  }
+  function mlCtx(){
+    var U = state.ml.ui, X = { U:U, base:U.base, meta:state.ml.meta };
+    X.lay = mlLay(U.base); X.datas = mlDatas(U.base);
+    if (!X.lay){ X.semLayout = true; return X; }
+    if (!X.datas.length){ X.vazio = true; return X; }
+    X.anos = Object.keys(X.datas.reduce(function(o,d){ o[d.slice(0,4)] = 1; return o; }, {})).sort();
+    if (X.anos.indexOf(U.ano)<0) U.ano = X.anos[X.anos.length-1];
+    X.meses = Object.keys(X.datas.filter(function(d){ return d.slice(0,4)===U.ano; }).reduce(function(o,d){ o[d.slice(0,7)] = 1; return o; }, {})).sort();
+    if (X.meses.indexOf(U.mes)<0) U.mes = X.meses[X.meses.length-1];
+    X.diasMes = X.datas.filter(function(d){ return d.slice(0,7)===U.mes; });
+    if (X.diasMes.indexOf(U.dia)<0) U.dia = X.diasMes[X.diasMes.length-1];
+    X.dias = U.per==="dia" ? [U.dia] : (U.per==="mes" ? X.diasMes : X.datas.filter(function(d){ return d.slice(0,4)===U.ano; }));
+    X.curvas = buildCurvaRankingPeOficial(); X.memo = {};
+    return X;
+  }
+  function mlAn(X, d){ return X.memo[d] || (X.memo[d] = mlDia(X.base, d, X.curvas)); }
+  function mlPeriodoLbl(X){ var U = X.U; return U.per==="dia" ? "dia "+fmtDate(U.dia) : (U.per==="mes" ? "média acumulada de "+abastPeriodoLabel(U.mes) : "acumulado de "+U.ano); }
+  function mlCorAd(p, meta){ return p==null ? "#9aa3ad" : (p>=meta ? ML_COR.ok : (p>=meta-10 ? ML_COR.sem : ML_COR.nok)); }
+  // soma contagens (ok/nok) de vários dias -> % acumulada
+  function mlAcum(ans, k){ var ok = 0, nok = 0, vz = 0; ans.forEach(function(a){ if (!a) return; ok += a[k].ok; nok += a[k].nok; vz += a[k].vazio; }); return { ok:ok, nok:nok, vazio:vz, pct:(ok+nok)>0 ? ok/(ok+nok)*100 : null }; }
+  function mlFiltroHtml(X, semPer){
+    var U = X.U;
+    function pill(a, v, l, on){ return '<button class="pill'+(on?" active":"")+'" '+a+'="'+esc(v)+'">'+esc(l)+'</button>'; }
+    function grp(t, inner){ return '<div class="vz-grp"><span class="t">'+t+'</span><div>'+inner+'</div></div>'; }
+    function sel(k, arr, cur){ return '<div class="field editable" style="margin:0;"><select data-mlsel="'+k+'">'+arr.map(function(a){ return '<option value="'+a[0]+'"'+(a[0]===cur?" selected":"")+'>'+esc(a[1])+'</option>'; }).join("")+'</select></div>'; }
+    var h = '<div style="display:flex; gap:20px; flex-wrap:wrap; align-items:flex-end;">' + grp("Filial", BASES.map(function(b){ return pill("data-mlb", b, b, U.base===b); }).join(""));
+    if (X.anos){
+      if (!semPer) h += grp("Período", pill("data-mlp","dia","Dia",U.per==="dia")+pill("data-mlp","mes","Mês (acumulado)",U.per==="mes")+pill("data-mlp","ano","Ano (acumulado)",U.per==="ano"));
+      h += grp("Ano", sel("ano", X.anos.map(function(a){ return [a,a]; }), U.ano)) + grp("Mês", sel("mes", X.meses.map(function(m){ return [m, abastPeriodoLabel(m)]; }), U.mes));
+      if (semPer || U.per==="dia") h += grp("Dia", sel("dia", X.diasMes.map(function(d){ return [d, fmtDate(d)]; }), U.dia));
+    }
+    return h + '</div>';
+  }
+  function mlFiltroBind(host, rerender){
+    var U = state.ml.ui;
+    ocQ(host, "[data-mlb]", function(b){ b.addEventListener("click", function(){ U.base = b.getAttribute("data-mlb"); U.end = ""; rerender(); }); });
+    ocQ(host, "[data-mlp]", function(b){ b.addEventListener("click", function(){ U.per = b.getAttribute("data-mlp"); rerender(); }); });
+    ocQ(host, "[data-mlsel]", function(e){ e.addEventListener("change", function(){ var k = e.getAttribute("data-mlsel"); if (k==="ano"){ U.ano = e.value; U.mes = ""; U.dia = ""; } else if (k==="mes"){ U.mes = e.value; U.dia = ""; } else U.dia = e.value; rerender(); }); });
+  }
+  function mlAviso(X, host){
+    if (X.semLayout){ host.innerHTML = mlFiltroHtml(X) + '<div class="empty" style="margin-top:14px;">A filial '+esc(X.base)+' ainda não tem endereços cadastrados. Vá em <b>Parâmetros</b> para importar ou cadastrar o layout.</div>'; mlFiltroBind(host, function(){ renderAllMl(); }); return true; }
+    if (X.vazio){ host.innerHTML = mlFiltroHtml(X) + '<div class="empty" style="margin-top:14px;">Nenhuma contagem importada para '+esc(X.base)+'. Vá em <b>Parâmetros</b> e importe a contagem diária.</div>'; mlFiltroBind(host, function(){ renderAllMl(); }); return true; }
+    return false;
+  }
+  function renderAllMl(){ var t = state.activeTab; if (TAB_RENDER_FUNCS[t]) TAB_RENDER_FUNCS[t].forEach(function(f){ f(); }); }
+  var ML_TIPS = [
+    ["aderência à curva", "Endereços de estoque OK ÷ (OK + NOK). Um endereço está OK quando a curva predominante do que está nele (maior volume em paletes) é igual à curva cadastrada do endereço. Vazios não entram."],
+    ["aderência ao picking", "Endereços de picking OK ÷ (OK + NOK). OK = só o SKU do layout foi contado no endereço. NOK = apareceu qualquer outro SKU. Vazios e endereços sem produto no layout não entram."],
+    ["aderência à câmara", "Endereços da Câmara Fria OK ÷ (OK + NOK). OK = todos os SKUs contados estão entre os cadastrados no endereço."],
+    ["ocupação dos endereços", "Σ paletes contados nos endereços de estoque ÷ Σ capacidade desses endereços (só os que têm contagem). Paletes: PL direto; CX ÷ caixas por palete; LST × caixas por lastro ÷ caixas por palete; UN ÷ unidades por caixa ÷ caixas por palete."],
+    ["endereços nok", "Quantidade de endereços (estoque + picking + câmara) classificados como NOK no período."],
+    ["curva cad", "Curva cadastrada para o endereço no layout (aba Parâmetros)."],
+    ["curva real", "Curva ABC do SKU, calculada pelas vendas (módulo Curva ABC)."],
+    ["curva pred", "Curva com maior volume em paletes dentro do endereço. Se o endereço tem vários SKUs, vale a curva que mais ocupa espaço nele."],
+    ["capacidade", "Capacidade do endereço, em paletes, conforme o cadastro."],
+    ["paletes", "Paletes contados no endereço. PL direto; CX ÷ caixas por palete; LST × caixas por lastro ÷ caixas por palete; UN ÷ unidades por caixa ÷ caixas por palete."],
+    ["ocupação", "Paletes contados ÷ capacidade do endereço. Acima de 100% = endereço estourado."],
+    ["fora da curva", "SKUs no endereço cuja curva real é diferente da curva cadastrada do endereço."],
+    ["status", "OK: curva predominante = curva do endereço (ou SKU do layout, no picking/câmara). NOK: diferente. Vazio: nada contado no endereço."],
+    ["sku do layout", "Produto cadastrado para o endereço no layout de picking."],
+    ["encontrado", "SKUs contados no endereço na data. Em vermelho, os que não são o SKU do layout."],
+    ["dias nok", "Quantidade de dias do período em que o endereço ficou NOK."],
+    ["% ok", "Dias OK ÷ (dias OK + dias NOK) do endereço no período."],
+    ["reincid", "Endereços ou SKUs que aparecem NOK em vários dias do período."]
+  ];
+  function mlTooltips(host){
+    ocQ(host, ".kpi .label, th, .section-title, .field label, .vz-grp > span.t", function(e){
+      if (e.getAttribute("title")) return; var t = (e.textContent||"").trim().toLowerCase();
+      for (var i = 0; i < ML_TIPS.length; i++) if (t.indexOf(ML_TIPS[i][0])===0){ e.setAttribute("title", ML_TIPS[i][1]); e.classList.add("oc-tip"); break; }
+    });
+  }
+  function mlChipSt(st, txt){ return '<span class="chip" style="background:'+ML_COR[st]+'; color:#fff; font-weight:800;">'+(txt||ML_ST[st])+'</span>'; }
+  function mlSkuChip(k, bad){ return '<span class="chip" style="'+(bad?'background:#fde6e6; color:#a12020; border:1px solid #e9a3a3;':'background:var(--surface-2);')+' margin:1px;" title="'+esc(k.c+" · "+k.desc+(k.curva?" · curva "+k.curva:"")+" · "+fmtNum(k.pal,2)+" paletes")+'">'+esc(k.c)+(k.curva?' <b>'+k.curva+'</b>':'')+'</span>'; }
+  // ---- agregações por endereço ao longo de vários dias
+  function mlAggEnd(ans, tipo){
+    var m = {};
+    ans.forEach(function(a){ if (!a) return; a[tipo].forEach(function(x){
+      var r = m[x.end] || (m[x.end] = { end:x.end, ref:x, dias:0, ok:0, nok:0, vazio:0, sem:0, pal:0, capDias:0, fora:{} });
+      r.ref = x; r[x.st]++; if (x.st!=="vazio" && x.st!=="sem") r.dias++;
+      r.pal += x.pal||0; if (x.st!=="vazio") r.capDias += x.cap||0;
+      (x.fora||[]).forEach(function(k){ var f = r.fora[k.c] || (r.fora[k.c] = { c:k.c, desc:k.desc, curva:k.curva, n:0 }); f.n++; });
+    }); });
+    return Object.keys(m).map(function(k){ var r = m[k]; r.pct = (r.ok+r.nok)>0 ? r.ok/(r.ok+r.nok)*100 : null; r.foraArr = Object.keys(r.fora).map(function(c){ return r.fora[c]; }).sort(function(a,b){ return b.n-a.n; }); return r; });
+  }
+  function mlGrupoBars(labels, series, meta, fmt){
+    var n = labels.length, W = Math.max(760, n*80), H = 300, pl = 44, pr = 16, pt = 24, pb = 34, pw = W-pl-pr, ph = H-pt-pb, gW = pw/n, k = series.length, bw = Math.min(26, gW/(k+1));
+    function y(v){ return pt+ph-Math.max(0,v)/100*ph; }
+    var s = '<svg viewBox="0 0 '+W+' '+H+'" width="100%" style="display:block; max-width:1150px; font-family:Inter,sans-serif;">';
+    for (var g = 0; g<=4; g++){ var gv = 25*g; s += '<line x1="'+pl+'" x2="'+(W-pr)+'" y1="'+y(gv)+'" y2="'+y(gv)+'" stroke="var(--gridline)"/><text x="'+(pl-6)+'" y="'+(y(gv)+4)+'" font-size="11" text-anchor="end" fill="var(--text-muted)">'+gv+'%</text>'; }
+    labels.forEach(function(l, i){
+      var cx = pl+gW*i+gW/2, x0 = cx - (k*bw+(k-1)*3)/2;
+      series.forEach(function(se, j){ var v = se.vals[i]; if (v==null) return; var x = x0+j*(bw+3);
+        s += '<rect x="'+x.toFixed(1)+'" y="'+y(v).toFixed(1)+'" width="'+bw+'" height="'+Math.max(0,pt+ph-y(v)).toFixed(1)+'" rx="3" fill="'+se.c+'"><title>'+esc(l+" · "+se.n+": "+fmtNum(v,1)+"%")+'</title></rect>'+(n<=14?'<text x="'+(x+bw/2).toFixed(1)+'" y="'+(y(v)-4).toFixed(1)+'" font-size="9.5" font-weight="800" text-anchor="middle" fill="'+se.c+'">'+fmtNum(v,0)+'</text>':''); });
+      s += '<text x="'+cx+'" y="'+(H-12)+'" font-size="12" text-anchor="middle" fill="var(--text-muted)">'+esc(l)+'</text>';
+    });
+    if (meta!=null) s += '<line x1="'+pl+'" x2="'+(W-pr)+'" y1="'+y(meta)+'" y2="'+y(meta)+'" stroke="#2e9e5a" stroke-width="2" stroke-dasharray="6 4"/><text x="'+(W-pr)+'" y="'+(y(meta)-5)+'" font-size="11" font-weight="800" text-anchor="end" fill="#2e9e5a">Meta '+fmtNum(meta,0)+'%</text>';
+    return s+'</svg>';
+  }
+  function mlLeg(itens){ return '<div style="display:flex; gap:8px 18px; flex-wrap:wrap; padding:7px 12px; margin:6px 0; background:var(--surface-2); border-radius:8px; font-size:13px; font-weight:600;">'+itens.map(function(i){ return '<span style="display:inline-flex; align-items:center; gap:6px;"><span style="display:inline-block; width:13px; height:13px; border-radius:3px; background:'+i[0]+';"></span>'+esc(i[1])+'</span>'; }).join("")+'</div>'; }
+  function mlKpi(l, v, s, tip, cor){ return '<div class="kpi" title="'+esc(tip||"")+'"><div class="label">'+esc(l)+'</div><div class="value tabular"'+(cor?' style="color:'+cor+';"':'')+'>'+v+'</div><div class="sub">'+esc(s||"")+'</div></div>'; }
+  function mlPct(p){ return p==null ? "—" : fmtNum(p,1)+"%"; }
+
+  // ---- Aba: Visão Geral
+  function renderMlVisao(){
+    var host = document.getElementById("mlVisaoHost"); if (!host) return; mlCarregar();
+    var X = mlCtx(); if (mlAviso(X, host)) return;
+    var U = X.U, meta = X.meta, ans = X.dias.map(function(d){ return mlAn(X, d); }).filter(Boolean);
+    var aE = mlAcum(ans, "rEst"), aP = mlAcum(ans, "rPk"), aC = mlAcum(ans, "rCf");
+    var palTot = ans.reduce(function(s,a){ return s+a.palTot; },0), palCap = ans.reduce(function(s,a){ return s+a.palCap; },0), ocup = palCap>0 ? palTot/palCap*100 : null;
+    var nok = aE.nok+aP.nok+aC.nok, unid = U.per==="dia" ? "endereços" : "endereços-dia";
+    var kp = '<div class="kpi-grid" style="grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); margin-top:14px;">' +
+      mlKpi("Aderência à curva", mlPct(aE.pct), aE.ok+" OK · "+aE.nok+" NOK", "", mlCorAd(aE.pct, meta)) + mlKpi("Aderência ao picking", mlPct(aP.pct), aP.ok+" OK · "+aP.nok+" NOK", "", mlCorAd(aP.pct, meta)) + mlKpi("Aderência à câmara", mlPct(aC.pct), aC.ok+" OK · "+aC.nok+" NOK", "", mlCorAd(aC.pct, meta)) +
+      mlKpi("Ocupação dos endereços", mlPct(ocup), fmtNum(palTot/Math.max(1,ans.length),0)+" paletes/dia contados", "", ocup==null ? "" : (ocup>100 ? ML_COR.nok : "")) + mlKpi("Endereços NOK", fmtInt(nok), unid+" · "+mlPeriodoLbl(X), "", nok ? ML_COR.nok : ML_COR.ok) + mlKpi("Meta de aderência", fmtNum(meta,0)+"%", "verde ≥ meta · amarelo até −10 p.p.", "Meta configurada na aba Parâmetros.") + '</div>';
+    // meses do ano
+    var meses12 = []; for (var m = 1; m<=12; m++) meses12.push(U.ano+"-"+String(m).padStart(2,"0"));
+    var porMes = meses12.map(function(mk){ var an = X.datas.filter(function(d){ return d.slice(0,7)===mk; }).map(function(d){ return mlAn(X, d); }).filter(Boolean); return { mk:mk, e:mlAcum(an,"rEst").pct, p:mlAcum(an,"rPk").pct, c:mlAcum(an,"rCf").pct, n:an.length }; });
+    var ch1 = mlGrupoBars(meses12.map(function(mk){ return abastPeriodoLabel(mk).slice(0,3); }), [{ n:"Curva (estoque)", c:"#2f6fd6", vals:porMes.map(function(x){ return x.e; }) }, { n:"Picking", c:"#e07b00", vals:porMes.map(function(x){ return x.p; }) }, { n:"Câmara Fria", c:"#7a4bd1", vals:porMes.map(function(x){ return x.c; }) }], meta);
+    var diasM = X.diasMes.map(function(d){ var a = mlAn(X, d); return { d:d, e:a.rEst.pct, p:a.rPk.pct, c:a.rCf.pct }; });
+    var ch2 = ocSvg({ labels:diasM.map(function(x){ return x.d.slice(8)+"/"+x.d.slice(5,7); }), line:diasM.map(function(x){ return x.e; }), line2:diasM.map(function(x){ return x.p; }), line3:diasM.map(function(x){ return x.c; }), lineColor:"#2f6fd6", line2Color:"#e07b00", line3Color:"#7a4bd1", meta:meta, metaLabel:"Meta "+fmtNum(meta,0)+"%", lineLabels:diasM.length<=12, minBar:44, fmtVal:function(v){ return fmtNum(v,0); }, fmtAxis:function(v){ return fmtNum(v,0)+"%"; }, h:290 });
+    function cartao(titulo, a, tab, cor){ var t = a.ok+a.nok+a.vazio || 1;
+      return '<div class="card card-pad" style="border-top:4px solid '+cor+';"><div style="display:flex; align-items:center; gap:8px;"><b style="font-size:16px;">'+titulo+'</b><span style="flex:1"></span><b style="font-size:20px; color:'+mlCorAd(a.pct, meta)+';">'+mlPct(a.pct)+'</b></div><div style="display:flex; height:14px; border-radius:7px; overflow:hidden; margin:10px 0 6px; background:var(--surface-2);"><i style="width:'+(a.ok/t*100).toFixed(1)+'%; background:'+ML_COR.ok+';" title="OK: '+a.ok+'"></i><i style="width:'+(a.nok/t*100).toFixed(1)+'%; background:'+ML_COR.nok+';" title="NOK: '+a.nok+'"></i><i style="width:'+(a.vazio/t*100).toFixed(1)+'%; background:'+ML_COR.vazio+';" title="Vazio: '+a.vazio+'"></i></div><div class="section-sub">OK '+a.ok+' · NOK '+a.nok+' · Vazio '+a.vazio+'</div><button class="btn btn-sm" style="margin-top:8px;" data-mlgo="'+tab+'">Abrir análise →</button></div>'; }
+    host.innerHTML = mlFiltroHtml(X) + kp +
+      '<div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:14px; margin-top:16px;">'+cartao("Aderência à curva (estoque)", aE, "mlCurva", "#2f6fd6")+cartao("Aderência ao picking", aP, "mlPicking", "#e07b00")+cartao("Aderência à câmara fria", aC, "mlCamara", "#7a4bd1")+'</div>' +
+      '<div class="section-title" style="margin:22px 0 4px;" title="Cada barra é a aderência acumulada do mês (soma dos endereços OK ÷ soma dos endereços OK + NOK de todos os dias do mês).">Aderência por mês — '+U.ano+'</div>'+mlLeg([["#2f6fd6","Curva (estoque)"],["#e07b00","Picking"],["#7a4bd1","Câmara Fria"],["#2e9e5a","Meta"]])+ch1 +
+      '<div class="section-title" style="margin:22px 0 4px;" title="Aderência de cada dia do mês escolhido.">Dia a dia — '+abastPeriodoLabel(U.mes)+'</div>'+mlLeg([["#2f6fd6","Curva (estoque)"],["#e07b00","Picking"],["#7a4bd1","Câmara Fria (tracejada)"]])+ch2 +
+      '<div class="section-sub" style="margin-top:8px;">Aderência = endereços OK ÷ (OK + NOK). Endereços vazios não entram na conta. Endereços ignorados (ex.: pulmão PA999), Marketplace, Repack, Devolução e PNC ficam fora.</div>';
+    mlFiltroBind(host, renderMlVisao); mlTooltips(host);
+    ocQ(host, "[data-mlgo]", function(b){ b.addEventListener("click", function(){ switchTab(b.getAttribute("data-mlgo")); }); });
+  }
+
+  // ---- tabela genérica de endereços (dia ou período)
+  function mlTabelaEnd(X, tipo, cfg){
+    var U = X.U, dia = U.per==="dia", ans = X.dias.map(function(d){ return mlAn(X, d); }).filter(Boolean), S = cfg.sf, rows;
+    if (dia){
+      rows = ans[0] ? ans[0][tipo].slice() : [];
+    } else {
+      rows = mlAggEnd(ans, tipo);
+    }
+    var busca = (S.busca||"").toLowerCase().trim();
+    function st(r){ return dia ? r.st : (r.nok>0 ? "nok" : (r.ok>0 ? "ok" : "vazio")); }
+    rows = rows.filter(function(r){
+      var e = dia ? r : r.ref, s = st(r);
+      if (S.st==="ok" && s!=="ok") return false; if (S.st==="nok" && s!=="nok") return false; if (S.st==="vazio" && s!=="vazio") return false;
+      if (S.st==="sem" && s!=="sem") return false;
+      if (S.st==="acima" && !(dia && r.cap>0 && r.pal>r.cap*1.0001)) return false;
+      if (S.st==="misto" && !(dia && r.fora && r.fora.length)) return false;
+      if (cfg.cv && S.cv!=="all" && String(e.curvaCad)!==S.cv) return false;
+      if (busca){ var txt = (e.end+" "+(e.prod||"")+" "+(dia ? r.skus.map(function(k){ return k.c+" "+k.desc; }).join(" ") : "")).toLowerCase(); if (txt.indexOf(busca)<0) return false; }
+      return true;
+    });
+    return { rows:rows, dia:dia, st:st, ans:ans };
+  }
+  function mlFiltrosPills(S, opts){
+    var sts = [["all","Todos"],["ok","OK"],["nok","NOK"],["vazio","Vazios"]].concat(opts.extra||[]);
+    return '<div style="display:flex; gap:16px; flex-wrap:wrap; align-items:flex-end; margin-top:14px;"><div class="vz-grp"><span class="t">Status</span><div>'+sts.map(function(a){ return '<button class="pill'+(S.st===a[0]?" active":"")+'" data-mlst="'+a[0]+'">'+a[1]+'</button>'; }).join("")+'</div></div>' +
+      (opts.cv ? '<div class="vz-grp"><span class="t">Curva cadastrada</span><div>'+["all","A","B","C"].map(function(c){ return '<button class="pill'+(S.cv===c?" active":"")+'" data-mlcv="'+c+'">'+(c==="all"?"Todas":c)+'</button>'; }).join("")+'</div></div>' : '') +
+      '<div class="field editable" style="margin:0;"><label>Buscar endereço / SKU</label><input type="text" id="mlBusca" value="'+esc(S.busca)+'" placeholder="endereço, código ou nome"></div></div>';
+  }
+  function mlFiltrosBind(host, S, rerender){
+    ocQ(host, "[data-mlst]", function(b){ b.addEventListener("click", function(){ S.st = b.getAttribute("data-mlst"); rerender(); }); });
+    ocQ(host, "[data-mlcv]", function(b){ b.addEventListener("click", function(){ S.cv = b.getAttribute("data-mlcv"); rerender(); }); });
+    var bi = document.getElementById("mlBusca"); if (bi) bi.addEventListener("change", function(){ S.busca = this.value; rerender(); });
+  }
+  function mlSkuLinhas(sk, ref, tipo){
+    return sk.map(function(k){
+      var dentro = tipo==="est" ? (k.curva || "—")===ref : (tipo==="pk" ? k.c===ref : ref.indexOf(k.c)>=0);
+      var q = Object.keys(k.q).map(function(u){ return fmtNum(k.q[u],0)+" "+u; }).join(" + ");
+      return '<tr><td class="tabular">'+esc(k.c)+'</td><td class="desc-cell"><div>'+esc(k.desc)+'</div><div style="font-size:11px; color:var(--text-muted);">'+esc(k.emb)+'</div></td><td style="text-align:center;"><span class="chip chip-neutral">'+(k.curva||"—")+'</span></td><td class="num tabular">'+esc(q)+'</td><td class="num tabular" style="font-weight:700;" title="Paletes = conversão da quantidade contada'+(k.semConv?" (há linhas sem fator de conversão no cadastro)":"")+'">'+fmtNum(k.pal,2)+(k.semConv?' ⚠':'')+'</td><td>'+(dentro ? mlChipSt("ok","Dentro") : mlChipSt("nok","Fora"))+'</td></tr>'; }).join("");
+  }
+  function mlDetalheEnd(X, tipo, r){
+    var rot = tipo==="est" ? 'Curva cadastrada do endereço: <b>'+r.curvaCad+'</b> · capacidade '+fmtNum(r.cap,0)+' paletes · contados '+fmtNum(r.pal,1)+' ('+(r.ocup==null?"—":fmtNum(r.ocup,0)+"%")+') · curva predominante: <b>'+(r.pred||"—")+'</b>' :
+      (tipo==="pk" ? 'SKU do layout: <b>'+esc(r.prod||"—")+'</b>'+(r.prod?' · '+esc(mlDesc(r.prod)):'') : 'SKUs permitidos: <b>'+esc(r.perm.join(", "))+'</b>'+(r.ausentes.length?' · ausentes hoje: '+esc(r.ausentes.join(", ")):''));
+    var ref = tipo==="est" ? r.curvaCad : (tipo==="pk" ? r.prod : r.perm);
+    return '<div class="card card-pad" style="margin-top:14px; border:2px solid var(--accent-soft-border);"><div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;"><div class="section-title" style="margin:0;">Endereço '+esc(r.end)+'</div>'+mlChipSt(r.st)+'<span style="flex:1"></span><button class="btn btn-sm" data-mlfecha="1">Fechar</button></div><div class="section-sub" style="margin:6px 0 8px; font-size:13px;">'+rot+'</div>' +
+      (r.skus.length ? '<div class="table-wrap compact"><table><thead><tr><th>SKU</th><th>Produto</th><th style="text-align:center;" title="Curva ABC do SKU (módulo Curva ABC)">Curva real</th><th class="num">Contado</th><th class="num">Paletes</th><th>Posição</th></tr></thead><tbody>'+mlSkuLinhas(r.skus, ref, tipo)+'</tbody></table></div>' : '<div class="section-sub">Nada contado neste endereço na data.</div>')+'</div>';
+  }
+  function mlAnaliseGrupo(titulo, tip, grupos, extraCols){
+    var mx = Math.max.apply(null, grupos.map(function(g){ return g.n; }).concat([1]));
+    return '<div><div class="section-title" style="margin:0 0 6px;" title="'+esc(tip)+'">'+titulo+'</div><div class="table-wrap compact" style="max-height:360px;"><table><thead><tr><th>Grupo</th><th class="num">Endereços-dia</th><th class="num">% OK</th><th>Aderência</th></tr></thead><tbody>'+grupos.map(function(g){ return '<tr><td>'+esc(g.k)+'</td><td class="num tabular">'+g.n+'</td><td class="num tabular" style="font-weight:800; color:'+mlCorAd(g.pct, state.ml.meta)+';">'+mlPct(g.pct)+'</td><td><div class="vz-bar" style="min-width:100px;"><i style="width:'+Math.min(100,g.pct||0).toFixed(0)+'%; background:'+mlCorAd(g.pct, state.ml.meta)+';"></i></div></td></tr>'; }).join("")+'</tbody></table></div></div>';
+  }
+
+  // ---- Aba: Aderência à Curva (estoque)
+  function renderMlCurva(){
+    var host = document.getElementById("mlCurvaHost"); if (!host) return; mlCarregar();
+    var X = mlCtx(); if (mlAviso(X, host)) return;
+    var U = X.U, S = U.sf, T = mlTabelaEnd(X, "est", { sf:S, cv:true }), dia = T.dia, meta = X.meta;
+    var linhas = T.rows.slice(0,500).map(function(r){
+      if (dia) return '<tr class="oc-row'+(U.end===r.end?' sel':'')+'" data-mlend="'+esc(r.end)+'"><td><b>'+esc(r.end)+'</b></td><td style="text-align:center;"><span class="chip chip-neutral">'+r.curvaCad+'</span></td><td class="num tabular">'+fmtNum(r.cap,0)+'</td><td class="num tabular" style="font-weight:700;">'+fmtNum(r.pal,1)+'</td><td><div style="display:flex; align-items:center; gap:6px;" title="Ocupação = paletes contados ÷ capacidade = '+fmtNum(r.pal,2)+' ÷ '+fmtNum(r.cap,0)+'"><span class="tabular" style="min-width:42px; font-weight:800; color:'+(r.ocup>100?ML_COR.nok:'inherit')+';">'+(r.ocup==null?"—":fmtNum(r.ocup,0)+"%")+'</span><div class="vz-bar" style="flex:1; min-width:70px;"><i style="width:'+Math.min(100,r.ocup||0).toFixed(0)+'%; background:'+(r.ocup>100?ML_COR.nok:'#2f6fd6')+';"></i></div></div></td><td style="text-align:center;">'+(r.pred?'<span class="chip chip-neutral">'+r.pred+'</span>':'—')+'</td><td>'+r.skus.map(function(k){ return mlSkuChip(k, (k.curva||"—")!==r.curvaCad); }).join("")+'</td><td>'+(r.fora.length?'<span class="chip chip-warning" title="SKUs com curva diferente da do endereço: '+esc(r.fora.map(function(k){ return k.c; }).join(", "))+'">'+r.fora.length+' fora</span>':'—')+'</td><td>'+mlChipSt(r.st)+'</td></tr>';
+      var e = r.ref; return '<tr class="oc-row"><td><b>'+esc(e.end)+'</b></td><td style="text-align:center;"><span class="chip chip-neutral">'+e.curvaCad+'</span></td><td class="num tabular">'+r.dias+'</td><td class="num tabular">'+r.ok+'</td><td class="num tabular" style="color:'+(r.nok?ML_COR.nok:'inherit')+'; font-weight:700;">'+r.nok+'</td><td class="num tabular" style="font-weight:800; color:'+mlCorAd(r.pct, meta)+';">'+mlPct(r.pct)+'</td><td class="num tabular" title="Σ paletes ÷ Σ capacidade dos dias contados">'+(r.capDias>0?fmtNum(r.pal/r.capDias*100,0)+"%":"—")+'</td><td>'+r.foraArr.slice(0,4).map(function(f){ return '<span class="chip chip-warning" style="margin:1px;" title="'+esc(f.c+" · "+f.desc+" · curva "+(f.curva||"—")+" · "+f.n+" dia(s) fora")+'">'+esc(f.c)+' ×'+f.n+'</span>'; }).join("")||'—'+'</td></tr>'; });
+    var head = dia ? '<tr><th>Endereço</th><th style="text-align:center;">Curva cad.</th><th class="num">Capacidade</th><th class="num">Paletes</th><th>Ocupação</th><th style="text-align:center;">Curva pred.</th><th>SKUs no endereço</th><th>Fora da curva</th><th>Status</th></tr>' : '<tr><th>Endereço</th><th style="text-align:center;">Curva cad.</th><th class="num">Dias contados</th><th class="num">Dias OK</th><th class="num">Dias NOK</th><th class="num">% OK</th><th class="num">Ocupação média</th><th>SKUs fora da curva (dias)</th></tr>';
+    // análises
+    var ans = T.ans, mat = { A:{A:0,B:0,C:0,"—":0}, B:{A:0,B:0,C:0,"—":0}, C:{A:0,B:0,C:0,"—":0} }, embs = {}, porCad = { A:{n:0,ok:0,nok:0,pal:0,cap:0}, B:{n:0,ok:0,nok:0,pal:0,cap:0}, C:{n:0,ok:0,nok:0,pal:0,cap:0} };
+    ans.forEach(function(a){ a.est.forEach(function(x){ var pc = porCad[x.curvaCad]; if (!pc) return; if (x.st!=="vazio"){ pc.n++; pc[x.st]++; pc.pal += x.pal; pc.cap += x.cap; }
+      x.skus.forEach(function(k){ var c = k.curva || "—"; if (mat[x.curvaCad]) mat[x.curvaCad][c] += k.pal/ans.length; var e = embs[k.emb] || (embs[k.emb] = { k:k.emb, pal:0, fora:0, n:0, ok:0 }); e.pal += k.pal/ans.length; if (c!==x.curvaCad) e.fora += k.pal/ans.length; e.n++; if (c===x.curvaCad) e.ok++; }); }); });
+    var gCurva = ["A","B","C"].map(function(c){ var p = porCad[c]; return { k:"Curva "+c, n:p.n, pct:(p.ok+p.nok)>0 ? p.ok/(p.ok+p.nok)*100 : null }; });
+    var embArr = Object.keys(embs).map(function(k){ var e = embs[k]; e.pct = e.n ? e.ok/e.n*100 : null; return e; }).sort(function(a,b){ return b.pal-a.pal; }).slice(0,14);
+    function cel(v, rowTot, col){ var p = rowTot ? v/rowTot*100 : 0, dg = (col==="diag"); return '<td class="num tabular" style="background:'+(dg?'rgba(46,158,90,'+(0.12+p/160).toFixed(2)+')':(v>0?'rgba(214,69,69,'+(0.1+p/160).toFixed(2)+')':'transparent'))+'; font-weight:'+(dg?800:600)+';" title="'+fmtNum(v,1)+' paletes ('+fmtNum(p,0)+'% do que está em endereços desta curva)">'+fmtNum(v,0)+'</td>'; }
+    var matH = '<div><div class="section-title" style="margin:0 0 6px;" title="Paletes médios por dia no período. Linha = curva cadastrada do endereço; coluna = curva real do SKU que está nele. A diagonal (verde) é o que está na curva certa; o resto (vermelho) está fora da curva.">Curva do endereço × curva real do SKU (paletes)</div><div class="table-wrap compact"><table><thead><tr><th>Endereço da curva</th><th class="num">SKU A</th><th class="num">SKU B</th><th class="num">SKU C</th><th class="num">Sem curva</th></tr></thead><tbody>'+["A","B","C"].map(function(c){ var tot = mat[c].A+mat[c].B+mat[c].C+mat[c]["—"]; return '<tr><td><b>Curva '+c+'</b></td>'+cel(mat[c].A,tot,c==="A"?"diag":"")+cel(mat[c].B,tot,c==="B"?"diag":"")+cel(mat[c].C,tot,c==="C"?"diag":"")+cel(mat[c]["—"],tot,"")+'</tr>'; }).join("")+'</tbody></table></div></div>';
+    var embH = '<div><div class="section-title" style="margin:0 0 6px;" title="Paletes médios por dia de cada embalagem nos endereços de estoque, quanto está fora da curva do endereço e % das ocorrências (SKU × dia) na curva certa.">Por embalagem</div><div class="table-wrap compact" style="max-height:360px;"><table><thead><tr><th>Embalagem</th><th class="num">Paletes</th><th class="num">Fora da curva</th><th class="num">% na curva</th><th>Aderência</th></tr></thead><tbody>'+embArr.map(function(e){ return '<tr><td>'+esc(e.k)+'</td><td class="num tabular">'+fmtNum(e.pal,1)+'</td><td class="num tabular" style="color:'+(e.fora>0?ML_COR.nok:'inherit')+';">'+fmtNum(e.fora,1)+'</td><td class="num tabular" style="font-weight:800; color:'+mlCorAd(e.pct, meta)+';">'+mlPct(e.pct)+'</td><td><div class="vz-bar" style="min-width:90px;"><i style="width:'+Math.min(100,e.pct||0).toFixed(0)+'%; background:'+mlCorAd(e.pct, meta)+';"></i></div></td></tr>'; }).join("")+'</tbody></table></div></div>';
+    var sel = dia && U.end ? (T.rows.filter(function(r){ return r.end===U.end; })[0] || (ans[0] && ans[0].est.filter(function(r){ return r.end===U.end; })[0])) : null;
+    var foraPA = dia && ans[0] && ans[0].foraPA.length ? '<div class="section-sub" style="margin-top:8px;">Endereços PA contados e <b>não cadastrados</b> no layout: '+ans[0].foraPA.map(function(f){ return esc(f.end); }).join(", ")+'</div>' : '';
+    host.innerHTML = mlFiltroHtml(X) + mlFiltrosPills(S, { cv:true, extra:[["acima","Acima da capacidade"],["misto","Com SKU fora da curva"]] }) +
+      '<div class="section-title" style="margin:16px 0 6px;">Endereços de estoque — '+mlPeriodoLbl(X)+' <span class="chip chip-neutral">'+T.rows.length+'</span></div>' +
+      '<div class="table-wrap compact" style="max-height:560px;"><table><thead>'+head+'</thead><tbody>'+linhas.join("")+'</tbody></table></div>'+foraPA +
+      '<div class="section-sub" style="margin-top:6px;">'+(dia?'Clique num endereço para ver os SKUs dele. ':'')+'Status: OK = curva predominante (maior volume em paletes) igual à curva do endereço · NOK = diferente · Vazio = nada contado.</div>' + (sel && dia ? mlDetalheEnd(X, "est", sel) : '') +
+      '<div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(320px,1fr)); gap:24px; margin-top:24px; align-items:start;">'+matH+mlAnaliseGrupo("Aderência por curva do endereço","% de endereços OK em cada curva cadastrada (endereços-dia contados).", gCurva)+embH+'</div>';
+    mlFiltroBind(host, renderMlCurva); mlFiltrosBind(host, S, renderMlCurva); mlTooltips(host);
+    ocQ(host, "[data-mlend]", function(b){ b.addEventListener("click", function(){ U.end = (U.end===b.getAttribute("data-mlend")) ? "" : b.getAttribute("data-mlend"); renderMlCurva(); }); });
+    ocQ(host, "[data-mlfecha]", function(b){ b.addEventListener("click", function(){ U.end = ""; renderMlCurva(); }); });
+  }
+  // ---- Abas Picking e Câmara
+  function mlRenderEnd(tipo, hostId, fn, titulo, extraPills){
+    var host = document.getElementById(hostId); if (!host) return; mlCarregar();
+    var X = mlCtx(); if (mlAviso(X, host)) return;
+    var U = X.U, S = U.rf[tipo] || (U.rf[tipo] = { st:"all", cv:"all", busca:"" }), T = mlTabelaEnd(X, tipo, { sf:S, cv:false }), dia = T.dia, meta = X.meta;
+    var cols = tipo==="pk" ? 'SKU do layout' : 'SKUs permitidos';
+    var linhas = T.rows.slice(0,600).map(function(r){
+      if (dia){
+        var perm = tipo==="pk" ? (r.prod ? esc(r.prod)+' <span style="color:var(--text-muted); font-size:12px;">'+esc(mlDesc(r.prod))+'</span>' : '—') : esc(r.perm.join(", "));
+        return '<tr class="oc-row'+(U.end===r.end?' sel':'')+'" data-mlend="'+esc(r.end)+'"><td><b>'+esc(r.end)+'</b></td><td>'+perm+'</td><td>'+(r.skus.length ? r.skus.map(function(k){ return mlSkuChip(k, tipo==="pk" ? k.c!==r.prod : r.perm.indexOf(k.c)<0); }).join("") : '<span style="color:var(--text-muted);">—</span>')+'</td><td class="num tabular">'+fmtNum(r.pal,2)+'</td><td>'+(r.fora.length?'<span class="chip chip-warning">'+r.fora.length+' fora</span>':'—')+'</td><td>'+mlChipSt(r.st)+'</td></tr>';
+      }
+      var e = r.ref;
+      return '<tr class="oc-row"><td><b>'+esc(e.end)+'</b></td><td>'+(tipo==="pk" ? esc(e.prod||"—") : esc(e.perm.join(", ")))+'</td><td class="num tabular">'+r.dias+'</td><td class="num tabular">'+r.ok+'</td><td class="num tabular" style="font-weight:700; color:'+(r.nok?ML_COR.nok:'inherit')+';">'+r.nok+'</td><td class="num tabular" style="font-weight:800; color:'+mlCorAd(r.pct, meta)+';">'+mlPct(r.pct)+'</td><td>'+(r.foraArr.slice(0,4).map(function(f){ return '<span class="chip chip-warning" style="margin:1px;" title="'+esc(f.c+" · "+f.desc+" · "+f.n+" dia(s)")+'">'+esc(f.c)+' ×'+f.n+'</span>'; }).join("")||'—')+'</td></tr>';
+    });
+    var head = dia ? '<tr><th>Endereço</th><th>'+cols+'</th><th>Encontrado</th><th class="num">Paletes</th><th>Fora</th><th>Status</th></tr>' : '<tr><th>Endereço</th><th>'+cols+'</th><th class="num">Dias contados</th><th class="num">Dias OK</th><th class="num">Dias NOK</th><th class="num">% OK</th><th>SKUs que ocuparam o endereço</th></tr>';
+    var ans = T.ans, ac = mlAcum(ans, tipo==="pk" ? "rPk" : "rCf");
+    // SKUs mais "invasores"
+    var inv = {}; ans.forEach(function(a){ a[tipo].forEach(function(x){ x.fora.forEach(function(k){ var i = inv[k.c] || (inv[k.c] = { c:k.c, desc:k.desc, n:0, ends:{} }); i.n++; i.ends[x.end] = 1; }); }); });
+    var invArr = Object.keys(inv).map(function(c){ return inv[c]; }).sort(function(a,b){ return b.n-a.n; }).slice(0,12), mx = invArr.length ? invArr[0].n : 1;
+    var invH = '<div><div class="section-title" style="margin:0 0 6px;" title="SKUs que apareceram em endereço que não é o deles, com o número de ocorrências (endereço × dia) e em quantos endereços diferentes.">SKUs fora do endereço (invasores)</div>'+(invArr.length ? '<div class="table-wrap compact"><table><thead><tr><th>SKU</th><th>Produto</th><th>Ocorrências</th><th class="num">Endereços</th></tr></thead><tbody>'+invArr.map(function(i){ return '<tr><td class="tabular">'+esc(i.c)+'</td><td class="desc-cell">'+esc(i.desc)+'</td><td><div style="display:flex; align-items:center; gap:6px;"><b class="tabular" style="min-width:26px;">'+i.n+'</b><div class="vz-bar" style="flex:1; min-width:70px;"><i style="width:'+(i.n/mx*100).toFixed(0)+'%; background:'+ML_COR.nok+';"></i></div></div></td><td class="num tabular">'+Object.keys(i.ends).length+'</td></tr>'; }).join("")+'</tbody></table></div>' : '<div class="empty">Nenhum SKU fora do endereço no período.</div>')+'</div>';
+    var sel = dia && U.end ? T.rows.filter(function(r){ return r.end===U.end; })[0] : null;
+    var extra = "";
+    if (dia && ans[0] && tipo==="pk" && ans[0].foraPK.length) extra = '<div class="section-sub" style="margin-top:8px;">Endereços PK contados e <b>não cadastrados</b> no layout: '+ans[0].foraPK.map(function(f){ return esc(f.end)+' ('+f.skus.map(function(k){ return k.c; }).join(", ")+')'; }).join(" · ")+'</div>';
+    var sem = tipo==="pk" ? '<div class="section-sub" style="margin-top:6px;">Endereços do layout sem produto cadastrado ficam fora da conta. Endereço vazio (nada contado) é neutro: não entra como OK nem como NOK.</div>' : '';
+    host.innerHTML = mlFiltroHtml(X) +
+      '<div class="kpi-grid" style="grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); margin-top:14px;">'+mlKpi("Aderência", mlPct(ac.pct), mlPeriodoLbl(X), "", mlCorAd(ac.pct, meta))+mlKpi("OK", fmtInt(ac.ok), "endereços"+(dia?"":"-dia"), "", ML_COR.ok)+mlKpi("NOK", fmtInt(ac.nok), "endereços"+(dia?"":"-dia"), "", ac.nok?ML_COR.nok:ML_COR.ok)+mlKpi("Vazios", fmtInt(ac.vazio), "nada contado")+'</div>' +
+      mlFiltrosPills(S, { extra: tipo==="pk" ? [["sem","Sem produto no layout"]] : [] }) +
+      '<div class="section-title" style="margin:16px 0 6px;">'+titulo+' — '+mlPeriodoLbl(X)+' <span class="chip chip-neutral">'+T.rows.length+'</span></div><div class="table-wrap compact" style="max-height:540px;"><table><thead>'+head+'</thead><tbody>'+linhas.join("")+'</tbody></table></div>'+extra+sem+
+      (sel ? mlDetalheEnd(X, tipo, sel) : '')+'<div style="margin-top:22px;">'+invH+'</div>';
+    mlFiltroBind(host, fn); mlFiltrosBind(host, S, fn); mlTooltips(host);
+    ocQ(host, "[data-mlend]", function(b){ b.addEventListener("click", function(){ U.end = (U.end===b.getAttribute("data-mlend")) ? "" : b.getAttribute("data-mlend"); fn(); }); });
+    ocQ(host, "[data-mlfecha]", function(b){ b.addEventListener("click", function(){ U.end = ""; fn(); }); });
+  }
+  function renderMlPicking(){ mlRenderEnd("pk", "mlPickingHost", renderMlPicking, "Endereços de picking"); }
+  function renderMlCamara(){ mlRenderEnd("cf", "mlCamaraHost", renderMlCamara, "Endereços da câmara fria"); }
+
+  // ---- Aba Reincidências
+  function renderMlReinc(){
+    var host = document.getElementById("mlReincHost"); if (!host) return; mlCarregar();
+    var X = mlCtx(); if (mlAviso(X, host)) return;
+    var U = X.U; if (U.per==="dia") U.per = "mes";
+    var ans = X.dias.map(function(d){ return mlAn(X, d); }).filter(Boolean), meta = X.meta;
+    var ends = {}, skus = {};
+    ans.forEach(function(a){ [["est","Estoque"],["pk","Picking"],["cf","Câmara"]].forEach(function(t){ a[t[0]].forEach(function(x){
+      if (x.st==="nok"){ var k = t[0]+"|"+x.end, r = ends[k] || (ends[k] = { area:t[1], end:x.end, n:0, datas:[], skus:{} }); r.n++; r.datas.push(a.data.slice(8)); x.fora.forEach(function(s){ r.skus[s.c] = (r.skus[s.c]||0)+1; });
+        x.fora.forEach(function(s){ var q = skus[s.c] || (skus[s.c] = { c:s.c, desc:s.desc, curva:s.curva, n:0, ends:{}, areas:{} }); q.n++; q.ends[x.end] = 1; q.areas[t[1]] = 1; }); }
+    }); }); });
+    var tot = ans.length;
+    var eA = Object.keys(ends).map(function(k){ return ends[k]; }).filter(function(r){ return r.n>=2; }).sort(function(a,b){ return b.n-a.n; }).slice(0,40);
+    var sA = Object.keys(skus).map(function(k){ return skus[k]; }).sort(function(a,b){ return b.n-a.n; }).slice(0,30);
+    var mxE = eA.length ? eA[0].n : 1, mxS = sA.length ? sA[0].n : 1;
+    host.innerHTML = mlFiltroHtml(X) + '<div class="section-sub" style="margin-top:10px;">Período: <b>'+mlPeriodoLbl(X)+'</b> ('+tot+' dia(s) contados). Reincidente = endereço NOK em 2 ou mais dias.</div>' +
+      '<div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(420px,1fr)); gap:24px; margin-top:14px; align-items:start;">' +
+      '<div><div class="section-title" style="margin:0 0 6px;" title="Endereços que ficaram NOK em 2 ou mais dias do período. Os números são os dias do mês em que ficou NOK.">Endereços reincidentes</div>'+(eA.length ? '<div class="table-wrap compact" style="max-height:560px;"><table><thead><tr><th>Área</th><th>Endereço</th><th>Dias NOK</th><th>Dias</th><th>SKUs fora</th></tr></thead><tbody>'+eA.map(function(r){ return '<tr><td>'+r.area+'</td><td><b>'+esc(r.end)+'</b></td><td><div style="display:flex; align-items:center; gap:6px;"><b class="tabular" style="min-width:24px; color:'+ML_COR.nok+';">'+r.n+'</b><div class="vz-bar" style="flex:1; min-width:60px;"><i style="width:'+(r.n/mxE*100).toFixed(0)+'%; background:'+ML_COR.nok+';"></i></div></div></td><td style="font-size:11px; color:var(--text-muted); max-width:140px;">'+esc(r.datas.join(", "))+'</td><td>'+Object.keys(r.skus).sort(function(a,b){ return r.skus[b]-r.skus[a]; }).slice(0,3).map(function(c){ return '<span class="chip chip-warning" style="margin:1px;">'+esc(c)+' ×'+r.skus[c]+'</span>'; }).join("")+'</td></tr>'; }).join("")+'</tbody></table></div>' : '<div class="empty">Nenhum endereço reincidente no período.</div>')+'</div>' +
+      '<div><div class="section-title" style="margin:0 0 6px;" title="SKUs que mais apareceram fora do endereço/curva correta, com o número de ocorrências (endereço × dia) e de endereços diferentes.">Produtos reincidentes</div>'+(sA.length ? '<div class="table-wrap compact" style="max-height:560px;"><table><thead><tr><th>SKU</th><th>Produto</th><th style="text-align:center;">Curva</th><th>Ocorrências</th><th class="num">Endereços</th></tr></thead><tbody>'+sA.map(function(r){ return '<tr><td class="tabular">'+esc(r.c)+'</td><td class="desc-cell">'+esc(r.desc)+'</td><td style="text-align:center;"><span class="chip chip-neutral">'+(r.curva||"—")+'</span></td><td><div style="display:flex; align-items:center; gap:6px;"><b class="tabular" style="min-width:24px;">'+r.n+'</b><div class="vz-bar" style="flex:1; min-width:60px;"><i style="width:'+(r.n/mxS*100).toFixed(0)+'%; background:#e07b00;"></i></div></div></td><td class="num tabular">'+Object.keys(r.ends).length+'</td></tr>'; }).join("")+'</tbody></table></div>' : '<div class="empty">Nenhum SKU fora de lugar no período.</div>')+'</div></div>';
+    mlFiltroBind(host, renderMlReinc); mlTooltips(host);
+  }
+
+  // ---- Aba Endereço × Produto × Curva
+  function renderMlMapa(){
+    var host = document.getElementById("mlMapaHost"); if (!host) return; mlCarregar();
+    var X = mlCtx(); if (mlAviso(X, host)) return;
+    var U = X.U, M = U.mapa, a = mlAn(X, U.dia), rows = [];
+    function pushR(area, e, cl, desc, k, esp, st){ rows.push({ area:area, end:e, sku:k ? k.c : "", prod:k ? k.desc : "", emb:k ? k.emb : "", cl:cl, cr:k ? (k.curva||"—") : "", pal:k ? k.pal : 0, esp:esp, st:st }); }
+    if (a){
+      a.est.forEach(function(x){ if (!x.skus.length) return pushR("Estoque", x.end, x.curvaCad, "", null, "", "vazio"), 0; x.skus.forEach(function(k){ pushR("Estoque", x.end, x.curvaCad, "", k, "Curva "+x.curvaCad, (k.curva||"—")===x.curvaCad ? "ok" : "nok"); }); });
+      a.pk.forEach(function(x){ var cl = x.prod ? (X.curvas[X.base]||{})[x.prod]||"—" : "—"; if (!x.skus.length) return pushR("Picking", x.end, cl, "", null, x.prod, x.prod ? "vazio" : "sem"), 0; x.skus.forEach(function(k){ pushR("Picking", x.end, cl, "", k, x.prod, !x.prod ? "sem" : (k.c===x.prod ? "ok" : "nok")); }); });
+      a.cf.forEach(function(x){ if (!x.skus.length) return pushR("Câmara", x.end, "—", "", null, x.perm.join(", "), "vazio"), 0; x.skus.forEach(function(k){ pushR("Câmara", x.end, "—", "", k, x.perm.join(", "), x.perm.indexOf(k.c)>=0 ? "ok" : "nok"); }); });
+    }
+    var b = (M.busca||"").toLowerCase().trim();
+    var fil = rows.filter(function(r){ return (M.local==="all" || r.area===M.local) && (M.st==="all" || r.st===M.st) && (!b || (r.end+" "+r.sku+" "+r.prod).toLowerCase().indexOf(b)>=0); });
+    var cn = { ok:0, nok:0, vazio:0, sem:0 }; rows.forEach(function(r){ cn[r.st]++; });
+    function pills(att, arr, cur){ return arr.map(function(x){ return '<button class="pill'+(cur===x[0]?" active":"")+'" '+att+'="'+x[0]+'">'+x[1]+'</button>'; }).join(""); }
+    host.innerHTML = mlFiltroHtml(X, true) +
+      '<div style="display:flex; gap:16px; flex-wrap:wrap; align-items:flex-end; margin-top:14px;"><div class="vz-grp"><span class="t">Área</span><div>'+pills("data-mlml", [["all","Todas"],["Estoque","Estoque"],["Picking","Picking"],["Câmara","Câmara"]], M.local)+'</div></div><div class="vz-grp"><span class="t">Status</span><div>'+pills("data-mlms", [["all","Todos"],["ok","OK"],["nok","NOK"],["vazio","Vazios"]], M.st)+'</div></div><div class="field editable" style="margin:0;"><label>Buscar</label><input type="text" id="mlMBusca" value="'+esc(M.busca)+'" placeholder="endereço, SKU ou nome"></div><button class="btn btn-sm" id="mlMExp">⬇ Excel</button></div>' +
+      '<div class="section-sub" style="margin-top:10px;">Dia '+fmtDate(U.dia)+' · '+rows.length+' linhas: <b style="color:'+ML_COR.ok+';">'+cn.ok+' OK</b> · <b style="color:'+ML_COR.nok+';">'+cn.nok+' NOK</b> · '+cn.vazio+' vazios</div>' +
+      '<div class="table-wrap compact" style="max-height:620px; margin-top:8px;"><table><thead><tr><th>Área</th><th>Endereço</th><th>SKU</th><th>Produto</th><th style="text-align:center;" title="Estoque: curva cadastrada do endereço. Picking: curva real do SKU do layout.">Curva layout</th><th style="text-align:center;" title="Curva ABC real do SKU contado no endereço.">Curva real</th><th class="num">Paletes</th><th title="O que o layout espera para o endereço.">Esperado</th><th>Status</th></tr></thead><tbody>'+
+      fil.slice(0,1500).map(function(r){ return '<tr><td>'+r.area+'</td><td><b>'+esc(r.end)+'</b></td><td class="tabular">'+esc(r.sku||"—")+'</td><td class="desc-cell">'+esc(r.prod)+'</td><td style="text-align:center;"><span class="chip chip-neutral">'+esc(r.cl)+'</span></td><td style="text-align:center;">'+(r.cr?'<span class="chip chip-neutral">'+esc(r.cr)+'</span>':'—')+'</td><td class="num tabular">'+(r.sku?fmtNum(r.pal,2):"—")+'</td><td style="font-size:12px;">'+esc(r.esp||"—")+'</td><td>'+mlChipSt(r.st)+'</td></tr>'; }).join("")+'</tbody></table></div>';
+    mlFiltroBind(host, renderMlMapa); mlTooltips(host);
+    ocQ(host, "[data-mlml]", function(e){ e.addEventListener("click", function(){ M.local = e.getAttribute("data-mlml"); renderMlMapa(); }); });
+    ocQ(host, "[data-mlms]", function(e){ e.addEventListener("click", function(){ M.st = e.getAttribute("data-mlms"); renderMlMapa(); }); });
+    var bi = document.getElementById("mlMBusca"); if (bi) bi.addEventListener("change", function(){ M.busca = this.value; renderMlMapa(); });
+    var ex = document.getElementById("mlMExp"); if (ex) ex.addEventListener("click", function(){ exportRows(fil.map(function(r){ return { "Área":r.area, "Endereço":r.end, "SKU":r.sku, "Produto":r.prod, "Embalagem":r.emb, "Curva layout":r.cl, "Curva real":r.cr, "Paletes":+r.pal.toFixed(2), "Esperado":r.esp, "Status":ML_ST[r.st] }; }), "endereco_produto_curva_"+X.base+"_"+U.dia+".xlsx", "Aderência", [10,12,10,40,16,12,10,10,22,10].map(function(w){ return { wch:w }; })); });
+  }
+  // ---- Importação / parâmetros
+  function mlNum(v){ if (v==null || v==="") return 0; var n = parseFloat(String(v).replace(",",".")); return isFinite(n) ? n : 0; }
+  function mlParseLayout(file, cb){
+    var fr = new FileReader();
+    fr.onload = function(){
+      try{
+        var wb = XLSX.read(fr.result, { type:"array" }), a = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header:1, defval:null, blankrows:false }), hr = -1;
+        for (var r = 0; r < Math.min(a.length, 8); r++){ if (a[r].filter(function(c){ return typeof c==="string" && /^endere/i.test(c.trim()); }).length>=2){ hr = r; break; } }
+        if (hr<0) throw new Error("Não achei o cabeçalho com as colunas \"Endereço\".");
+        var cols = []; a[hr].forEach(function(c, k){ if (typeof c==="string" && /^endere/i.test(c.trim())) cols.push(k); });
+        var out = { estoque:[], picking:[], camara:[] }, prodN = 0;
+        cols.forEach(function(k){
+          var h1 = String(a[hr][k+1]||"").toLowerCase(), titulo = "", t = (hr>0 ? a[hr-1] : []);
+          for (var q = k-1; q <= k+1; q++) if (typeof t[q]==="string") titulo += " "+t[q].toLowerCase();
+          var tipo; if (/curva/.test(h1)) tipo = "estoque"; else if (/c[aâ]mara|frio/.test(titulo)) tipo = "camara"; else if (/pick/.test(titulo)) tipo = "picking"; else { tipo = prodN===0 ? "picking" : "camara"; }
+          if (tipo!=="estoque") prodN++;
+          for (var i = hr+1; i < a.length; i++){
+            var e = a[i][k]; if (e==null || String(e).trim()==="") continue; e = String(e).trim().toUpperCase();
+            if (tipo==="estoque"){ var cv = String(a[i][k+1]||"").trim().toUpperCase(); out.estoque.push({ end:e, curva:cv, cap:mlNum(a[i][k+2]) }); }
+            else { var pr = a[i][k+1]; out[tipo].push({ end:e, prod: pr==null ? "" : String(pr).trim().replace(/\.0$/,"") }); }
+          }
+        });
+        if (!out.estoque.length && !out.picking.length && !out.camara.length) throw new Error("Nenhum endereço encontrado.");
+        cb(null, out);
+      }catch(e){ cb(e.message || String(e)); }
+    };
+    fr.readAsArrayBuffer(file);
+  }
+  function mlModeloXlsx(L, nome){
+    var E = (L && L.estoque) || [{ end:"PA001", curva:"A", cap:12 }], P = (L && L.picking) || [{ end:"PK001", prod:"1234" }], C = (L && L.camara) || [{ end:"CF001", prod:"2415" }], n = Math.max(E.length, P.length, C.length), rows = [];
+    rows.push(["","Estoque","","","","","Picking","","","","Câmara Fria","",""]);
+    rows.push(["","Local","Endereço","Curva","Capacidade (Paletes)","","Local","Endereço","Produto","","Local","Endereço","Produto"]);
+    for (var i = 0; i < n; i++){ var e = E[i], p = P[i], c = C[i]; rows.push(["", e?"Estoque":"", e?e.end:"", e?e.curva:"", e?e.cap:"", "", p?"Picking":"", p?p.end:"", p?p.prod:"", "", c?"Câmara Fria":"", c?c.end:"", c?c.prod:""]); }
+    var wb = XLSX.utils.book_new(), ws = XLSX.utils.aoa_to_sheet(rows); ws["!cols"] = [4,10,12,8,20,3,10,12,12,3,12,12,12].map(function(w){ return { wch:w }; });
+    XLSX.utils.book_append_sheet(wb, ws, "Planilha1"); saveWorkbook(wb, nome);
+  }
+  function mlDataIso(v){
+    if (v==null || v==="") return "";
+    if (v instanceof Date) return v.getFullYear()+"-"+String(v.getMonth()+1).padStart(2,"0")+"-"+String(v.getDate()).padStart(2,"0");
+    if (typeof v==="number"){ var d = new Date(Math.round((v-25569)*86400000)); return d.getUTCFullYear()+"-"+String(d.getUTCMonth()+1).padStart(2,"0")+"-"+String(d.getUTCDate()).padStart(2,"0"); }
+    var m = String(v).trim().match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/); if (m) return m[3]+"-"+m[2].padStart(2,"0")+"-"+m[1].padStart(2,"0");
+    m = String(v).trim().match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? m[0] : "";
+  }
+  function mlBaseDe(txt){ var t = String(txt||"").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,""); if (/lagoa/.test(t)) return "Lagoa da Prata"; if (/abaet/.test(t)) return "Abaeté"; if (/par/.test(t) && /minas/.test(t)) return "Pará de Minas"; return ""; }
+  function mlParseContagem(file, cb){
+    var fr = new FileReader();
+    fr.onload = function(){
+      try{
+        var wb = XLSX.read(fr.result, { type:"array", cellDates:true }), a = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header:1, defval:null, blankrows:false }), hr = -1, ix = {};
+        for (var r = 0; r < Math.min(a.length, 10); r++){ var hs = a[r].map(function(c){ return String(c||"").trim().toLowerCase(); }); if (hs.indexOf("endereço")>=0 && hs.some(function(h){ return h.indexOf("código item")===0; })){ hr = r; hs.forEach(function(h, k){ if (!(h in ix)) ix[h] = k; }); break; } }
+        if (hr<0) throw new Error("Não achei as colunas Endereço / Código Item / Quantidade Contada.");
+        function col(n){ for (var k in ix) if (k.indexOf(n)===0) return ix[k]; return -1; }
+        var cE = col("endereço"), cD = col("data contagem"), cC = col("código item"), cQ = col("quantidade"), cU = col("unidade"), cA = col("armazém");
+        if (cE<0 || cC<0 || cQ<0 || cU<0 || cD<0) throw new Error("Faltam colunas na planilha (Endereço, Data Contagem, Código Item, Quantidade Contada, Unidade Contada).");
+        var ign = {}; ML_IGN_PAD.forEach(function(e){ ign[e] = 1; }); var L = mlLay(state.ml.ui.base); if (L && L.ignorar) { ign = {}; L.ignorar.forEach(function(e){ ign[String(e).toUpperCase()] = 1; }); }
+        var dias = {}, base = "", tot = 0, desc = 0;
+        for (var i = hr+1; i < a.length; i++){
+          var row = a[i], e = String(row[cE]||"").trim().toUpperCase(); if (!e) continue; tot++;
+          if (!base && cA>=0) base = mlBaseDe(row[cA]);
+          if (!/^(PA|PK|CF)/.test(e) || ign[e]){ desc++; continue; }
+          var d = mlDataIso(row[cD]); if (!d){ desc++; continue; }
+          var cod = String(row[cC]||"").trim().replace(/\.0$/,""), q = mlNum(row[cQ]), u = String(row[cU]||"").trim().toUpperCase(); if (!cod) continue;
+          (dias[d] = dias[d] || []).push([e, cod, q, u]);
+        }
+        cb(null, { dias:dias, base:base, total:tot, descartadas:desc });
+      }catch(e){ cb(e.message || String(e)); }
+    };
+    fr.readAsArrayBuffer(file);
+  }
+  function mlSalvarLay(base, L){
+    if (!db) return Promise.resolve();
+    var o = { base:base, estoque:L.estoque, picking:L.picking, camara:L.camara, ignorar:L.ignorar || ML_IGN_PAD.slice(), atualizadoEm:new Date().toISOString() };
+    return db.doc("layoutEnderecos/"+mlSlug(base)).set(o);
+  }
+  function renderMlParam(){
+    var host = document.getElementById("mlParamHost"); if (!host) return; mlCarregar();
+    var U = state.ml.ui, P = U.par, base = U.base, L = P.draft && P.draftBase===base ? P.draft : null, saved = mlLay(base);
+    if (!L){ var src = saved || { estoque:[], picking:[], camara:[], ignorar:ML_IGN_PAD.slice() }; L = P.draft = JSON.parse(JSON.stringify(src)); P.draftBase = base; if (!L.ignorar) L.ignorar = ML_IGN_PAD.slice(); }
+    var sec = P.sec, busca = (P.busca||"").toLowerCase();
+    function secBtn(k, l, n){ return '<button class="pill'+(sec===k?" active":"")+'" data-mlsec="'+k+'">'+l+' <span class="chip chip-neutral">'+n+'</span></button>'; }
+    var lista = sec==="est" ? L.estoque : (sec==="pk" ? L.picking : L.camara);
+    var idxs = []; lista.forEach(function(x, i){ if (!busca || (x.end+" "+(x.prod||"")+" "+(x.curva||"")).toLowerCase().indexOf(busca)>=0) idxs.push(i); });
+    var ip = 'style="background:#fff8c5; border:1px solid #e3d680; border-radius:6px; padding:4px 6px; width:100%;"';
+    var tb = idxs.slice(0,400).map(function(i){ var x = lista[i];
+      return sec==="est" ? '<tr><td><input '+ip+' data-mli="'+i+'" data-f="end" value="'+esc(x.end)+'"></td><td><select '+ip+' data-mli="'+i+'" data-f="curva">'+["A","B","C"].map(function(c){ return '<option'+(x.curva===c?" selected":"")+'>'+c+'</option>'; }).join("")+'</select></td><td><input '+ip+' type="number" step="0.5" data-mli="'+i+'" data-f="cap" value="'+x.cap+'"></td><td><button class="btn btn-sm" data-mldel="'+i+'">✕</button></td></tr>'
+        : '<tr><td><input '+ip+' data-mli="'+i+'" data-f="end" value="'+esc(x.end)+'"></td><td><input '+ip+' data-mli="'+i+'" data-f="prod" value="'+esc(x.prod||"")+'"></td><td style="font-size:12px; color:var(--text-muted);">'+esc(x.prod ? mlDesc(x.prod) : "")+'</td><td><button class="btn btn-sm" data-mldel="'+i+'">✕</button></td></tr>'; }).join("");
+    var head = sec==="est" ? '<tr><th>Endereço</th><th>Curva</th><th>Capacidade (paletes)</th><th></th></tr>' : '<tr><th>Endereço</th><th>Produto (SKU)</th><th>Descrição</th><th></th></tr>';
+    var capTot = L.estoque.reduce(function(s,x){ return s+(+x.cap||0); },0);
+    var dias = mlDatas(base);
+    var imp = P.imp ? '<div class="card card-pad" style="margin-top:12px; border:2px solid var(--accent-soft-border);"><b>Pré-visualização da contagem</b><div class="section-sub" style="margin:6px 0;">Filial detectada: <b>'+esc(P.imp.base||"não detectada")+'</b> · '+P.imp.total+' linhas lidas · '+P.imp.descartadas+' fora do escopo (MKT, Repack, Devolução, PNC, pulmão).</div><div class="table-wrap compact" style="max-height:220px;"><table><thead><tr><th>Data</th><th class="num">Linhas</th><th class="num">Endereços</th><th></th></tr></thead><tbody>'+Object.keys(P.imp.dias).sort().map(function(d){ var r = P.imp.dias[d], es = {}; r.forEach(function(x){ es[x[0]] = 1; }); return '<tr><td>'+fmtDate(d)+'</td><td class="num tabular">'+r.length+'</td><td class="num tabular">'+Object.keys(es).length+'</td><td>'+(dias.indexOf(d)>=0?'<span class="chip chip-warning">substitui o dia já importado</span>':'<span class="chip chip-neutral">novo</span>')+'</td></tr>'; }).join("")+'</tbody></table></div><div style="display:flex; gap:8px; margin-top:10px; align-items:center;"><span class="section-sub">Será gravado na filial:</span><div class="field editable" style="margin:0;"><select id="mlImpBase">'+BASES.map(function(b){ return '<option'+((P.imp.base||base)===b?" selected":"")+'>'+esc(b)+'</option>'; }).join("")+'</select></div><button class="btn btn-primary" id="mlImpOk">Confirmar importação</button><button class="btn" id="mlImpNo">Cancelar</button></div></div>' : '';
+    host.innerHTML = '<div style="display:flex; gap:20px; flex-wrap:wrap; align-items:flex-end;"><div class="vz-grp"><span class="t">Filial</span><div>'+BASES.map(function(b){ return '<button class="pill'+(base===b?" active":"")+'" data-mlb="'+esc(b)+'">'+esc(b)+'</button>'; }).join("")+'</div></div></div>' +
+      '<div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(320px,1fr)); gap:16px; margin-top:16px;">' +
+      '<div class="card card-pad"><div class="section-title" style="margin:0;">1 · Layout de endereços</div><div class="section-sub" style="margin:4px 0 10px;">Planilha com 3 blocos lado a lado: <b>Estoque</b> (Endereço, Curva, Capacidade), <b>Picking</b> e <b>Câmara Fria</b> (Endereço, Produto). Mesmo formato para as 3 filiais.</div><div style="display:flex; gap:8px; flex-wrap:wrap;"><button class="btn" id="mlModelo">⬇ Baixar modelo</button><button class="btn" id="mlLayAtual">⬇ Exportar cadastro atual</button><label class="btn btn-primary" style="cursor:pointer;">⬆ Importar layout<input type="file" id="mlLayFile" accept=".xlsx,.xls" style="display:none;"></label></div><div id="mlLayMsg" class="section-sub" style="margin-top:8px;"></div></div>' +
+      '<div class="card card-pad"><div class="section-title" style="margin:0;">2 · Contagem diária</div><div class="section-sub" style="margin:4px 0 10px;">Mesma planilha de contagem do estoque (Armazém, Endereço, Data Contagem, Código Item, Quantidade e Unidade). Só entram endereços PA, PK e CF; cada dia da planilha vira um dia de análise.</div><label class="btn btn-primary" style="cursor:pointer;">⬆ Importar contagem<input type="file" id="mlCntFile" accept=".xlsx,.xls" style="display:none;"></label><div id="mlCntMsg" class="section-sub" style="margin-top:8px;"></div></div></div>' + imp +
+      '<div class="card card-pad" style="margin-top:16px;"><div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;"><div class="section-title" style="margin:0;">Cadastro de endereços — '+esc(base)+'</div><span style="flex:1"></span>'+secBtn("est","Estoque",L.estoque.length)+secBtn("pk","Picking",L.picking.length)+secBtn("cf","Câmara Fria",L.camara.length)+'</div>' +
+      '<div class="section-sub" style="margin:6px 0;">'+(sec==="est" ? 'Capacidade total cadastrada: <b>'+fmtNum(capTot,0)+' paletes</b>. ' : '')+'Células amarelas são editáveis. Lembre de clicar em <b>Salvar cadastro</b>.</div>' +
+      '<div style="display:flex; gap:8px; flex-wrap:wrap; align-items:flex-end; margin-bottom:8px;"><div class="field editable" style="margin:0;"><label>Buscar</label><input type="text" id="mlPBusca" value="'+esc(P.busca)+'"></div><button class="btn" id="mlAdd">+ Novo endereço</button><button class="btn btn-primary" id="mlSalvar">💾 Salvar cadastro</button><span id="mlSalvMsg" class="section-sub"></span></div>' +
+      '<div class="table-wrap compact" style="max-height:460px;"><table><thead>'+head+'</thead><tbody>'+tb+'</tbody></table></div>' +
+      '<div style="display:flex; gap:16px; flex-wrap:wrap; margin-top:12px; align-items:flex-end;"><div class="field editable" style="margin:0; min-width:280px;"><label title="Endereços que ficam fora do cálculo (ex.: pulmão). Separe por vírgula.">Endereços ignorados (pulmão)</label><input type="text" id="mlIgn" value="'+esc((L.ignorar||[]).join(", "))+'"></div><div class="field editable" style="margin:0; width:140px;"><label title="Meta de aderência usada nas cores e nos gráficos.">Meta de aderência (%)</label><input type="number" id="mlMeta" value="'+state.ml.meta+'"></div></div></div>' +
+      '<div class="card card-pad" style="margin-top:16px;"><div class="section-title" style="margin:0 0 6px;">Dias de contagem importados — '+esc(base)+' <span class="chip chip-neutral">'+dias.length+'</span></div>'+(dias.length ? '<div style="display:flex; gap:6px; flex-wrap:wrap;">'+dias.map(function(d){ return '<span class="chip chip-neutral" style="display:inline-flex; gap:6px; align-items:center;">'+fmtDate(d)+(P.delD===d ? ' <button class="btn btn-sm" data-mldd2="'+d+'" style="padding:0 6px; background:#d64545; color:#fff;">Confirmar</button>' : ' <button class="btn btn-sm" data-mldd="'+d+'" style="padding:0 6px;">✕</button>')+'</span>'; }).join("")+'</div>' : '<div class="empty">Nenhuma contagem importada.</div>')+'</div>';
+    mlFiltroBind(host, function(){ P.draft = null; P.imp = null; renderMlParam(); });
+    ocQ(host, "[data-mlsec]", function(b){ b.addEventListener("click", function(){ P.sec = b.getAttribute("data-mlsec"); renderMlParam(); }); });
+    ocQ(host, "[data-mli]", function(e){ e.addEventListener("change", function(){ var x = lista[+e.getAttribute("data-mli")], f = e.getAttribute("data-f"); x[f] = f==="cap" ? mlNum(e.value) : (f==="end" ? e.value.trim().toUpperCase() : e.value.trim()); if (f==="prod") renderMlParam(); }); });
+    ocQ(host, "[data-mldel]", function(b){ b.addEventListener("click", function(){ lista.splice(+b.getAttribute("data-mldel"), 1); renderMlParam(); }); });
+    var $ = function(id){ return document.getElementById(id); };
+    $("mlPBusca").addEventListener("change", function(){ P.busca = this.value; renderMlParam(); });
+    $("mlAdd").addEventListener("click", function(){ lista.unshift(sec==="est" ? { end:"", curva:"A", cap:0 } : { end:"", prod:"" }); P.busca = ""; renderMlParam(); });
+    $("mlSalvar").addEventListener("click", function(){
+      L.ignorar = $("mlIgn").value.split(/[,;\s]+/).map(function(s){ return s.trim().toUpperCase(); }).filter(Boolean);
+      L.estoque = L.estoque.filter(function(x){ return x.end; }); L.picking = L.picking.filter(function(x){ return x.end; }); L.camara = L.camara.filter(function(x){ return x.end; });
+      var m = +$("mlMeta").value || 90; state.ml.meta = m;
+      Promise.all([mlSalvarLay(base, L), db ? db.doc("layoutEnderecos/_params").set({ meta:m }) : null]).then(function(){ $("mlSalvMsg").textContent = "Salvo."; avisoTela("Cadastro salvo."); }).catch(function(e){ $("mlSalvMsg").textContent = "Erro ao salvar: "+(e && e.message || e); });
+    });
+    $("mlModelo").addEventListener("click", function(){ mlModeloXlsx(null, "modelo_layout_enderecos.xlsx"); });
+    $("mlLayAtual").addEventListener("click", function(){ mlModeloXlsx(L, "layout_enderecos_"+mlSlug(base)+".xlsx"); });
+    $("mlLayFile").addEventListener("change", function(){ var f = this.files[0]; if (!f) return; mlParseLayout(f, function(err, out){
+      if (err){ $("mlLayMsg").textContent = err; return; }
+      out.ignorar = L.ignorar; P.draft = out; P.draftBase = base; mlSalvarLay(base, out).then(function(){ renderMlParam(); var m = $("mlLayMsg"); if (m) m.textContent = "Importado e salvo: "+out.estoque.length+" estoque · "+out.picking.length+" picking · "+out.camara.length+" câmara."; }).catch(function(e){ $("mlLayMsg").textContent = "Erro: "+(e && e.message || e); });
+    }); });
+    $("mlCntFile").addEventListener("change", function(){ var f = this.files[0]; if (!f) return; mlParseContagem(f, function(err, out){ if (err){ $("mlCntMsg").textContent = err; return; } if (!Object.keys(out.dias).length){ $("mlCntMsg").textContent = "Nenhuma linha PA/PK/CF encontrada."; return; } P.imp = out; renderMlParam(); }); });
+    var ok = $("mlImpOk"); if (ok){ ok.addEventListener("click", function(){
+      var b = $("mlImpBase").value, ds = Object.keys(P.imp.dias), ps = ds.map(function(d){ return db.doc("layoutContagemDia/"+mlSlug(b)+"-"+d).set({ base:b, data:d, t:P.imp.dias[d], atualizadoEm:new Date().toISOString() }); });
+      Promise.all(ps).then(function(){ U.base = b; P.imp = null; avisoTela(ds.length+" dia(s) importado(s) em "+b+"."); renderMlParam(); }).catch(function(e){ avisoTela("Erro ao importar: "+(e && e.message || e)); });
+    }); $("mlImpNo").addEventListener("click", function(){ P.imp = null; renderMlParam(); }); }
+    ocQ(host, "[data-mldd]", function(b){ b.addEventListener("click", function(){ P.delD = b.getAttribute("data-mldd"); renderMlParam(); }); });
+    ocQ(host, "[data-mldd2]", function(b){ b.addEventListener("click", function(){ var d = b.getAttribute("data-mldd2"); P.delD = null; var r = db.collection("layoutContagemDia").doc(mlSlug(base)+"-"+d); (r.delete ? r.delete() : Promise.resolve()).then(function(){ delete state.ml.dias[mlSlug(base)+"-"+d]; renderMlParam(); }); }); });
   }
 
   async function boot(){
