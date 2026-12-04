@@ -10720,7 +10720,7 @@ var MC_PADRAO = {"areas": ["Regulador", "Picking RGB", "Picking OW", "Segregaç�
 
   // ======================= Aderência ao Layout e à Curva ABC (endereços × contagem diária) =======================
   state.ml = { lay:{}, dias:{}, meta:90, carregado:false, ui:{ base:BASES[0], per:"dia", ano:"", mes:"", dia:"", end:"", sf:{ st:"all", cv:"all", busca:"" }, mapa:{ local:"all", st:"all", busca:"" }, rf:{ tipo:"est" }, par:{ sec:"est", busca:"", imp:null } } };
-  var ML_IGN_PAD = ["PA999"];
+  var ML_IGN_PAD = ["PA999","PK UNIDADES"];
   var ML_COR = { ok:"#2e9e5a", nok:"#d64545", vazio:"#9aa3ad", sem:"#e0a800" };
   var ML_ST = { ok:"OK", nok:"NOK", vazio:"Vazio", sem:"Sem produto no layout" };
   function mlSlug(b){ return peBaseSlug(b); }
@@ -10754,7 +10754,7 @@ var MC_PADRAO = {"areas": ["Regulador", "Picking RGB", "Picking OW", "Segregaç�
   // análise de um dia de contagem de uma base
   function mlDia(base, data, curvas){
     var L = mlLay(base), doc = state.ml.dias[mlSlug(base)+"-"+data]; if (!L || !doc) return null;
-    var ign = {}; (L.ignorar || ML_IGN_PAD).forEach(function(e){ ign[String(e).trim().toUpperCase()] = 1; });
+    var ign = {}; ML_IGN_PAD.concat(L.ignorar || []).forEach(function(e){ ign[String(e).trim().toUpperCase()] = 1; });
     var cm = (curvas && curvas[base]) || {}, byA = {};
     (doc.t||[]).forEach(function(r){
       var e = String(r[0]).toUpperCase(); if (ign[e]) return;
@@ -11140,7 +11140,7 @@ var MC_PADRAO = {"areas": ["Regulador", "Picking RGB", "Picking OW", "Segregaç�
         function col(n){ for (var k in ix) if (k.indexOf(n)===0) return ix[k]; return -1; }
         var cE = col("endereço"), cD = col("data contagem"), cC = col("código item"), cQ = col("quantidade"), cU = col("unidade"), cA = col("armazém");
         if (cE<0 || cC<0 || cQ<0 || cU<0 || cD<0) throw new Error("Faltam colunas na planilha (Endereço, Data Contagem, Código Item, Quantidade Contada, Unidade Contada).");
-        var ign = {}; ML_IGN_PAD.forEach(function(e){ ign[e] = 1; }); var L = mlLay(state.ml.ui.base); if (L && L.ignorar) { ign = {}; L.ignorar.forEach(function(e){ ign[String(e).toUpperCase()] = 1; }); }
+        var ign = {}; var L = mlLay(state.ml.ui.base); ML_IGN_PAD.concat((L && L.ignorar) || []).forEach(function(e){ ign[String(e).toUpperCase()] = 1; });
         var dias = {}, base = "", tot = 0, desc = 0;
         for (var i = hr+1; i < a.length; i++){
           var row = a[i], e = mlNormEnd(row[cE]); if (!e) continue; tot++;
