@@ -361,6 +361,14 @@
 
   .vz-bar{ height:8px; border-radius:4px; background:var(--surface-2); min-width:90px; overflow:hidden; }
   .vz-bar > i{ display:block; height:100%; border-radius:4px; }
+  .oc-seg{ cursor:pointer; transition:opacity .15s; } .oc-seg:hover{ opacity:.78; }
+  .oc-row{ cursor:pointer; } .oc-row:hover > td{ background:var(--surface-2); } .oc-row.sel > td{ background:var(--accent-soft); }
+  .oc-bul{ position:relative; height:16px; background:var(--surface-2); border-radius:4px; min-width:190px; }
+  .oc-bul > i{ position:absolute; left:0; top:3px; height:10px; border-radius:3px; }
+  .oc-bul > b{ position:absolute; top:0; height:16px; width:3px; margin-left:-1px; border-radius:1px; }
+  .oc-bul > b.cap{ background:#2e9e5a; } .oc-bul > b.pol{ background:#7a4bd1; }
+  .oc-kpi{ cursor:pointer; } .oc-kpi.on{ outline:2px solid var(--accent); }
+  .oc-hint{ display:flex; gap:8px; flex-wrap:wrap; margin-top:14px; }
   .vz-grp{ display:flex; flex-direction:column; gap:4px; }
   .vz-grp > span.t{ font-size:11px; text-transform:uppercase; letter-spacing:.04em; color:var(--text-muted); font-weight:700; }
   .vz-grp > div{ display:flex; gap:6px; flex-wrap:wrap; }
@@ -454,8 +462,10 @@
     <button class="tab-btn" data-tab="vendaZero">Venda Zero</button>
     <button class="tab-btn" data-tab="curvaAbc">Curva ABC</button>
     <button class="tab-btn" data-tab="curvaMkt">Market Place</button>
-    <button class="tab-btn" data-tab="ocOcupacao">Ocupação</button>
-    <button class="tab-btn" data-tab="ocImportar">Importar 02.05.02</button>
+    <button class="tab-btn" data-tab="ocOcupacao">Visão Geral</button>
+    <button class="tab-btn" data-tab="ocCurvaEmb">Curva e Embalagem</button>
+    <button class="tab-btn" data-tab="ocSku">SKUs</button>
+    <button class="tab-btn" data-tab="ocAnual">Visão Anual</button>
     <button class="tab-btn" data-tab="ocCapacidade">Capacidade</button>
     <button class="tab-btn" data-tab="ocMemoria">Memória de Cálculo</button>
     <button class="tab-btn" data-tab="usuarios">Usuários</button>
@@ -832,10 +842,27 @@
     </div>
   </section>
 
-  <section class="panel" id="panel-ocImportar">
+  <section class="panel" id="panel-ocCurvaEmb">
     <div class="card card-pad">
-      <div class="section-title">Importar relatório 02.05.02 (diário)</div>
-      <div id="ocImportHost" style="margin-top:8px;"></div>
+      <div class="section-title">Ocupação por curva e por embalagem</div>
+      <div class="section-sub">Clique numa curva ou numa embalagem para abrir o Pareto dos produtos que mais ocupam espaço.</div>
+      <div id="ocCurvaEmbHost" style="margin-top:12px;"></div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-ocSku">
+    <div class="card card-pad">
+      <div class="section-title">Ocupação por SKU — real × capacidade × política</div>
+      <div class="section-sub">Veja onde estão os estouros e as faltas, SKU a SKU, no dia ou na média do mês. Clique num SKU para ver a evolução dele no mês.</div>
+      <div id="ocSkuHost" style="margin-top:12px;"></div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-ocAnual">
+    <div class="card card-pad">
+      <div class="section-title">Visão anual — política × capacidade × real</div>
+      <div class="section-sub">Todos os meses do ano lado a lado. Clique num mês para abrir os SKUs dele.</div>
+      <div id="ocAnualHost" style="margin-top:12px;"></div>
     </div>
   </section>
 
@@ -1130,7 +1157,7 @@
     abastecimento: ["abastecimento", "politicaEstoque", "importacoes", "parametros"],
     vencimentos: ["farolVencimentos", "importVencimentos", "farolDiario", "quebraFefo", "vendaZero"],
     curvaabc: ["curvaAbc", "curvaMkt"],
-    ocupacao: ["ocOcupacao", "ocImportar", "ocCapacidade", "ocMemoria"],
+    ocupacao: ["ocOcupacao", "ocCurvaEmb", "ocSku", "ocAnual", "ocCapacidade", "ocMemoria"],
     usuarios: ["usuarios"]
   };
   function moduloDaAba(tab){
@@ -8666,7 +8693,9 @@
     curvaAbc: [function(){ renderCurvaAbc("total"); }],
     curvaMkt: [function(){ renderCurvaAbc("mkt"); }],
     ocOcupacao: [function(){ renderOcOcupacao(); }],
-    ocImportar: [function(){ renderOcImportar(); }],
+    ocCurvaEmb: [function(){ renderOcCurvaEmb(); }],
+    ocSku: [function(){ renderOcSku(); }],
+    ocAnual: [function(){ renderOcAnual(); }],
     ocCapacidade: [function(){ renderOcCapacidade(); }],
     ocMemoria: [function(){ renderOcMemoria(); }],
     usuarios: [function(){ if (typeof usuariosRender === "function") usuariosRender(); }]
@@ -9677,7 +9706,7 @@
 
   // ======================= Ocupação de Estoque: real (02.05.02 diário) =======================
   state.ocDias = {}; state.ocMeta = 80; state.ocImp = { files: [] };
-  state.ocView = { base:"todas", ano:"", mes:"", metrica:"pal", mkt:false };
+  state.ocView = { base:"todas", ano:"", mes:"", metrica:"pal", mkt:false, dia:"", sku:"", drill:null, sf:{ sit:"all", curva:"all", busca:"", ord:"exc" } };
   function ocIdDia(base, data){ return "oc_"+base.toLowerCase().replace(/[^a-z0-9]/g,"")+"_"+data; }
   function ocDetectaData(nome){
     var m = /(\d{4})[-_.](\d{2})[-_.](\d{2})/.exec(nome); if (m) return m[1]+"-"+m[2]+"-"+m[3];
@@ -9791,7 +9820,7 @@
   }
   function ocSvg(cfg){
     var n = cfg.labels.length, W = Math.max(760, n*cfg.minBar), H = cfg.h||300, pl = 46, pr = 20, pt = 30, pb = 34, pw = W-pl-pr, ph = H-pt-pb, gW = pw/n, bw = Math.min(46, gW*0.62);
-    var vals = (cfg.bars||[]).concat(cfg.line||[]).concat(cfg.line2||[]).concat(cfg.meta!=null?[cfg.meta]:[]).filter(function(v){ return v!=null; });
+    var vals = (cfg.bars||[]).concat(cfg.line||[]).concat(cfg.line2||[]).concat(cfg.line3||[]).concat(cfg.meta!=null?[cfg.meta]:[]).filter(function(v){ return v!=null; });
     var mx = Math.max.apply(null, vals.concat([1]))*1.15;
     function y(v){ return pt + ph - Math.max(0,v)/mx*ph; }
     var s = '<svg viewBox="0 0 '+W+' '+H+'" width="100%" style="display:block;font-family:Inter,sans-serif;max-width:1150px;">';
@@ -9800,6 +9829,7 @@
     function path(arr, col, w, dash){ var d = "", pts = []; arr.forEach(function(v,i){ if (v==null) return; var cx = pl+gW*i+gW/2; d += (d?" L ":"M ")+cx.toFixed(1)+" "+y(v).toFixed(1); pts.push([cx,v]); }); if (!d) return ""; var o = '<path d="'+d+'" fill="none" stroke="'+col+'" stroke-width="'+w+'"'+(dash?' stroke-dasharray="'+dash+'"':'')+'/>'; if (!dash) pts.forEach(function(p){ o += '<circle cx="'+p[0].toFixed(1)+'" cy="'+y(p[1]).toFixed(1)+'" r="4.5" fill="'+col+'" stroke="#fff" stroke-width="1.5"/>'+(cfg.lineLabels?'<text x="'+p[0].toFixed(1)+'" y="'+(y(p[1])-10).toFixed(1)+'" font-size="11" font-weight="800" text-anchor="middle" fill="'+col+'">'+cfg.fmtVal(p[1])+'</text>':''); }); return o; }
     if (cfg.line) s += path(cfg.line, cfg.lineColor||"#2f6fd6", 3);
     if (cfg.line2) s += path(cfg.line2, cfg.line2Color||"#7a4bd1", 3);
+    if (cfg.line3) s += path(cfg.line3, cfg.line3Color||"#7a4bd1", 2.5, "6 4");
     if (cfg.meta!=null) s += '<line x1="'+pl+'" x2="'+(W-pr)+'" y1="'+y(cfg.meta)+'" y2="'+y(cfg.meta)+'" stroke="#2e9e5a" stroke-width="2" stroke-dasharray="6 4"/><text x="'+(W-pr)+'" y="'+(y(cfg.meta)-5)+'" font-size="11" font-weight="800" text-anchor="end" fill="#2e9e5a">'+(cfg.metaLabel||"")+'</text>';
     cfg.labels.forEach(function(l,i){ var cx = pl+gW*i+gW/2; if (n>24 && i%2) return; s += '<text x="'+cx+'" y="'+(H-10)+'" font-size="11" text-anchor="middle" fill="var(--text-muted)">'+esc(l)+'</text>'; });
     return s + '</svg>';
@@ -9837,7 +9867,7 @@
     function real(x){ return met==="pal" ? x.pal : x.hl; }
     function cap(x){ return met==="pal" ? x.capPal : x.capHl; }
     var anos = Object.keys(serie.reduce(function(o,x){ o[x.data.slice(0,4)] = 1; return o; }, {})).sort();
-    if (!anos.length){ host.innerHTML = '<div class="empty">Nenhum dia importado ainda. Vá em "Importar 02.05.02" e suba o relatório diário.</div>'; return; }
+    if (!anos.length){ host.innerHTML = '<div class="empty">Nenhum dia importado ainda. Os dias chegam automaticamente do painel de estoque (robô de sincronização).</div>'; return; }
     if (anos.indexOf(V.ano)<0) V.ano = anos[anos.length-1];
     var doAno = serie.filter(function(x){ return x.data.slice(0,4)===V.ano; });
     var meses = Object.keys(doAno.reduce(function(o,x){ o[x.data.slice(0,7)] = 1; return o; }, {})).sort();
@@ -9881,9 +9911,11 @@
     var tEmb = '<div class="table-wrap compact" style="max-height:420px;"><table><thead><tr><th>Embalagem</th><th class="num">Paletes</th><th class="num">HL</th><th class="num">% do estoque</th></tr></thead><tbody>'+embArr.map(function(x){ var v = met==="pal"?x.pal:x.hl; return '<tr><td>'+esc(x.e)+'</td><td class="num tabular">'+fmtNum(x.pal,0)+'</td><td class="num tabular">'+fmtNum(x.hl,0)+'</td><td><div style="display:flex; align-items:center; gap:8px;"><span class="tabular" style="min-width:44px;">'+fmtNum(v/totE*100,1)+'%</span><div class="vz-bar" style="flex:1;"><i style="width:'+(v/totE*100).toFixed(0)+'%; background:#2f6fd6;"></i></div></div></td></tr>'; }).join("")+'</tbody></table></div>';
     var tDia = '<div class="table-wrap compact" style="max-height:360px;"><table><thead><tr><th>Data</th><th class="num">Paletes</th><th class="num">% palete</th><th class="num">HL</th><th class="num">% HL</th><th class="num">SKUs</th></tr></thead><tbody>'+doMes.map(function(x){ return '<tr><td class="tabular">'+fmtDate(x.data)+'</td><td class="num tabular">'+fmtNum(x.pal,0)+'</td><td class="num tabular" style="font-weight:700;">'+f1(x.pctPal)+'</td><td class="num tabular">'+fmtNum(x.hl,0)+'</td><td class="num tabular" style="font-weight:700;">'+f1(x.pctHl)+'</td><td class="num tabular">'+fmtInt(x.sku)+'</td></tr>'; }).join("")+'</tbody></table></div>';
     function secao(t, h){ return '<div class="section-title" style="margin:20px 0 6px;">'+t+'</div>'+h; }
-    host.innerHTML = fil + kp + secao("% de ocupação por mês — "+V.ano+" (barras = média do mês · linha roxa = acumulado do ano)", c1) + secao("% de ocupação dia a dia — "+abastPeriodoLabel(V.mes), c2) + secao((met==="pal"?"Paletes":"HL")+" por dia × capacidade (linha verde)", c3) +
-      '<div class="grid-2" style="margin-top:20px; align-items:start;"><div><div class="section-title">Ocupação por curva (média do mês)</div>'+tCurva+'</div><div><div class="section-title">Estoque por embalagem (média do mês)</div>'+tEmb+'</div></div>' + secao("Dia a dia", tDia) +
+    var c3tit = '<div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap; margin:20px 0 6px;"><div class="section-title" style="margin:0;">'+(met==="pal"?"Paletes":"HL")+' por dia × capacidade (linha verde)</div><div style="display:flex; gap:6px;">'+pill("data-ocvm","pal","Paletes",met==="pal")+pill("data-ocvm","hl","HL",met==="hl")+'</div></div>';
+    var go = '<div class="oc-hint"><span class="section-sub" style="align-self:center;">Aprofunde a análise:</span><button class="btn btn-sm" data-ocgo="ocCurvaEmb">Curva e Embalagem →</button><button class="btn btn-sm" data-ocgo="ocSku">SKUs: real × capacidade × política →</button><button class="btn btn-sm" data-ocgo="ocAnual">Visão anual →</button></div>';
+    host.innerHTML = fil + kp + secao("% de ocupação por mês — "+V.ano+" (barras = média do mês · linha roxa = acumulado do ano)", c1) + secao("% de ocupação dia a dia — "+abastPeriodoLabel(V.mes), c2) + c3tit + c3 + go + secao("Dia a dia", tDia) +
       '<div class="section-sub" style="margin-top:8px;">Estoque real = coluna Disponível da 02.05.02 (caixas, sem unidades soltas), convertido em paletes (÷ caixas por palete) e HL (× HL por caixa). Ocupação = real ÷ capacidade da filial. Azul até a meta, amarelo da meta a 100%, vermelho acima de 100%.</div>';
+    Array.prototype.forEach.call(host.querySelectorAll("[data-ocgo]"), function(b){ b.addEventListener("click", function(){ switchTab(b.getAttribute("data-ocgo")); }); });
     Array.prototype.forEach.call(host.querySelectorAll("[data-ocvb]"), function(b){ b.addEventListener("click", function(){ V.base = b.getAttribute("data-ocvb"); renderOcOcupacao(); }); });
     Array.prototype.forEach.call(host.querySelectorAll("[data-ocvm]"), function(b){ b.addEventListener("click", function(){ V.metrica = b.getAttribute("data-ocvm"); renderOcOcupacao(); }); });
     Array.prototype.forEach.call(host.querySelectorAll("[data-ocvk]"), function(b){ b.addEventListener("click", function(){ V.mkt = b.getAttribute("data-ocvk")==="1"; renderOcOcupacao(); }); });
@@ -9893,6 +9925,268 @@
     document.getElementById("ocvExp").addEventListener("click", function(){
       exportRows(serie.map(function(x){ return { "Data":x.data, "Paletes":Math.round(x.pal*10)/10, "Capacidade (pal)":Math.round(x.capPal), "% ocupação palete":x.pctPal==null?"":Math.round(x.pctPal*10)/10, "HL":Math.round(x.hl*10)/10, "Capacidade (HL)":Math.round(x.capHl), "% ocupação HL":x.pctHl==null?"":Math.round(x.pctHl*10)/10, "SKUs":x.sku }; }), "ocupacao_estoque_"+todayISO()+".xlsx", "Ocupação", [{wch:12},{wch:10},{wch:14},{wch:16},{wch:10},{wch:14},{wch:14},{wch:8}]);
     });
+  }
+
+  // ======================= Ocupação: abas de análise (curva/embalagem, SKU, anual) =======================
+  var OC_COR = { crit:"#d64545", warn:"#e0a800", low:"#2f6fd6", ok:"#2e9e5a", none:"#8a8f98" };
+  var OC_SIT = { crit:"Acima da capacidade", warn:"Acima da política", low:"Abaixo de 50% da política", ok:"Dentro do esperado", none:"Sem capacidade/política" };
+  var OC_PALETA = ["#2f6fd6","#e07b00","#2e9e5a","#7a4bd1","#d64545","#00a3b4","#b8860b","#8a8f98","#c2579a","#5b7c99"];
+  function ocQ(host, sel, fn){ Array.prototype.forEach.call(host.querySelectorAll(sel), fn); }
+  function ocCtx(){
+    var V = state.ocView, bs = V.base==="todas" ? BASES : [V.base], seen = {};
+    Object.keys(state.ocDias).forEach(function(id){ var d = state.ocDias[id]; if (bs.indexOf(d.base)>=0) seen[d.data] = 1; });
+    var datas = Object.keys(seen).sort();
+    var X = { V:V, bs:bs, met:V.metrica, datas:datas };
+    if (!datas.length){ X.vazio = true; return X; }
+    X.anos = Object.keys(datas.reduce(function(o,d){ o[d.slice(0,4)] = 1; return o; }, {})).sort();
+    if (X.anos.indexOf(V.ano)<0) V.ano = X.anos[X.anos.length-1];
+    X.meses = Object.keys(datas.filter(function(d){ return d.slice(0,4)===V.ano; }).reduce(function(o,d){ o[d.slice(0,7)] = 1; return o; }, {})).sort();
+    if (X.meses.indexOf(V.mes)<0) V.mes = X.meses[X.meses.length-1];
+    X.diasMes = datas.filter(function(d){ return d.slice(0,7)===V.mes; });
+    if (V.dia && X.diasMes.indexOf(V.dia)<0) V.dia = "";
+    X.dias = V.dia ? [V.dia] : X.diasMes;
+    X.un = X.met==="pal" ? "paletes" : "HL";
+    return X;
+  }
+  function ocFiltroHtml(X, comDia){
+    var V = X.V, met = X.met;
+    function pill(a, v, l, on){ return '<button class="pill'+(on?" active":"")+'" '+a+'="'+esc(v)+'">'+esc(l)+'</button>'; }
+    function grp(t, inner){ return '<div class="vz-grp"><span class="t">'+t+'</span><div>'+inner+'</div></div>'; }
+    function sel(k, arr, cur, lab){ return '<div class="field editable" style="margin:0;"><select data-ocsel="'+k+'">'+arr.map(function(a){ return '<option value="'+a[0]+'"'+(a[0]===cur?" selected":"")+'>'+esc(a[1])+'</option>'; }).join("")+'</select></div>'; }
+    return '<div style="display:flex; gap:20px; flex-wrap:wrap; align-items:flex-end;">' +
+      grp("Filial", ["todas"].concat(BASES).map(function(b){ return pill("data-ocvb", b, b==="todas"?"Todas as filiais":b, V.base===b); }).join("")) +
+      grp("Unidade", pill("data-ocvm","pal","Paletes",met==="pal")+pill("data-ocvm","hl","Hecto (HL)",met==="hl")) +
+      grp("Market Place", pill("data-ocvk","0","Fora",!V.mkt)+pill("data-ocvk","1","Incluir",V.mkt)) +
+      grp("Ano", sel("ano", X.anos.map(function(a){ return [a,a]; }), V.ano)) +
+      grp("Mês", sel("mes", X.meses.map(function(m){ return [m, abastPeriodoLabel(m)]; }), V.mes)) +
+      (comDia ? grp("Período", sel("dia", [["","Média do mês"]].concat(X.diasMes.map(function(d){ return [d, "Dia "+fmtDate(d)]; })), V.dia)) : '') + '</div>';
+  }
+  function ocFiltroBind(host, rerender){
+    var V = state.ocView;
+    ocQ(host, "[data-ocvb]", function(b){ b.addEventListener("click", function(){ V.base = b.getAttribute("data-ocvb"); V.dia = ""; rerender(); }); });
+    ocQ(host, "[data-ocvm]", function(b){ b.addEventListener("click", function(){ V.metrica = b.getAttribute("data-ocvm"); rerender(); }); });
+    ocQ(host, "[data-ocvk]", function(b){ b.addEventListener("click", function(){ V.mkt = b.getAttribute("data-ocvk")==="1"; rerender(); }); });
+    ocQ(host, "[data-ocsel]", function(e){ e.addEventListener("change", function(){
+      var k = e.getAttribute("data-ocsel");
+      if (k==="ano"){ V.ano = e.value; V.mes = ""; V.dia = ""; } else if (k==="mes"){ V.mes = e.value; V.dia = ""; } else V.dia = e.value;
+      rerender();
+    }); });
+  }
+  // linhas por SKU: real (média dos dias escolhidos) × capacidade (Capacidade/Parâmetros) × política do mês
+  function ocSkuRows(X){
+    var V = X.V, met = X.met, curvas = buildCurvaRankingPeOficial(), mes = X.dias[0].slice(0,7), polOk = peMesesAlvoDisponiveis().indexOf(mes)>=0, map = {};
+    function R(c){ return map[c] || (map[c] = { codigo:c, descricao:"", emb:"", curva:null, rPal:0, rHl:0, cPal:0, cHl:0, pPal:0, pHl:0 }); }
+    X.bs.forEach(function(b){
+      var C = ocCalc(b), cm = curvas[b] || {}, docs = X.dias.map(function(d){ return state.ocDias[ocIdDia(b,d)]; }).filter(Boolean), nd = docs.length;
+      if (!nd) return;
+      docs.forEach(function(doc){ (doc.items||[]).forEach(function(it){
+        if (!V.mkt && abastGrupoExcluido(it.c)) return;
+        var cat = state.peCatalogo[it.c] || {}, fz = (state.duziaSet && state.duziaSet[it.c]) ? 2 : 1, r = R(it.c);
+        if (cat.caixasPorPallet>0) r.rPal += it.q/(cat.caixasPorPallet/fz)/nd;
+        if (cat.hlPorCaixa>0) r.rHl += it.q*cat.hlPorCaixa*fz/nd;
+        if (!r.curva && cm[it.c]) r.curva = cm[it.c];
+      }); });
+      C.validos.forEach(function(x){ var r = R(x.codigo); r.cPal += x.capPal; r.cHl += x.capHl; if (!r.curva) r.curva = x.curva; });
+      var pl = polOk ? ocPalMes(b, mes) : C.validos.map(function(x){ return { codigo:x.codigo, pal:x.pal, hlPal:x.hlPal }; });
+      pl.forEach(function(x){ if (!(x.pal>0)) return; var r = R(x.codigo); r.pPal += x.pal; if (x.hlPal) r.pHl += x.pal*x.hlPal; });
+    });
+    var out = [];
+    Object.keys(map).forEach(function(c){
+      var r = map[c], cat = state.peCatalogo[c] || {};
+      r.descricao = cat.descricao || ""; r.emb = cat.embalagem || "Sem embalagem";
+      r.real = met==="pal" ? r.rPal : r.rHl; r.cap = met==="pal" ? r.cPal : r.cHl; r.pol = met==="pal" ? r.pPal : r.pHl;
+      if (!(r.real>0) && !(r.cap>0) && !(r.pol>0)) return;
+      r.pct = r.cap>0 ? r.real/r.cap*100 : null; r.exc = r.cap>0 ? r.real-r.cap : 0; r.gap = r.pol>0 ? r.pol-r.real : 0;
+      r.sit = (!(r.cap>0) && !(r.pol>0)) ? "none" : ((r.cap>0 && r.real>r.cap*1.02) ? "crit" : ((r.pol>0 && r.real>r.pol*1.02) ? "warn" : ((r.pol>0 && r.real<r.pol*0.5) ? "low" : "ok")));
+      out.push(r);
+    });
+    return { rows:out, polOk:polOk, mes:mes };
+  }
+  function ocF(v, d){ return v==null ? "—" : fmtNum(v, d==null?1:d); }
+  function ocBul(r){
+    var mx = Math.max(r.real, r.cap, r.pol, 0.0001)*1.05; function w(v){ return (v/mx*100).toFixed(1); }
+    return '<div class="oc-bul"><i style="width:'+w(r.real)+'%; background:'+OC_COR[r.sit]+';"></i>'+(r.cap>0?'<b class="cap" style="left:'+w(r.cap)+'%"></b>':'')+(r.pol>0?'<b class="pol" style="left:'+w(r.pol)+'%"></b>':'')+'</div>';
+  }
+  function ocDonut(items, centro, attr){
+    var tot = items.reduce(function(s,x){ return s+x.v; },0); if (!(tot>0)) return '<div class="empty">Sem dados.</div>';
+    var cx = 110, cy = 110, R = 100, r = 62, a0 = -Math.PI/2, s = '<svg viewBox="0 0 220 220" width="240" height="240" style="display:block; font-family:Inter,sans-serif;">';
+    items.forEach(function(x){
+      if (!(x.v>0)) return; var ang = Math.min(x.v/tot*2*Math.PI, 2*Math.PI-0.0001), a1 = a0+ang, lg = ang>Math.PI?1:0;
+      function P(rad, a){ return (cx+rad*Math.cos(a)).toFixed(2)+" "+(cy+rad*Math.sin(a)).toFixed(2); }
+      s += '<path class="oc-seg" '+attr+'="'+esc(x.k)+'" d="M '+P(R,a0)+' A '+R+' '+R+' 0 '+lg+' 1 '+P(R,a1)+' L '+P(r,a1)+' A '+r+' '+r+' 0 '+lg+' 0 '+P(r,a0)+' Z" fill="'+x.color+'" stroke="var(--surface)" stroke-width="2"><title>'+esc(x.l||x.k)+': '+fmtNum(x.v,0)+' ('+fmtNum(x.v/tot*100,1)+'%)</title></path>';
+      a0 = a1;
+    });
+    return s+'<text x="110" y="104" text-anchor="middle" font-size="12" fill="var(--text-muted)">'+esc(centro[0])+'</text><text x="110" y="128" text-anchor="middle" font-size="24" font-weight="800" fill="var(--text-primary)">'+esc(centro[1])+'</text></svg>';
+  }
+  function ocPareto(X, rows, titulo, fecharAttr){
+    var met = X.met, tot = rows.reduce(function(s,x){ return s+x.real; },0)||1, acum = 0, top = rows.slice().sort(function(a,b){ return b.real-a.real; }).filter(function(x){ return x.real>0; });
+    var totCap = rows.reduce(function(s,x){ return s+x.cap; },0), n = top.length;
+    var body = top.slice(0,25).map(function(x,i){ acum += x.real/tot*100;
+      return '<tr class="oc-row" data-ocsku="'+esc(x.codigo)+'"><td class="num tabular">'+(i+1)+'</td><td class="tabular">'+esc(x.codigo)+'</td><td class="desc-cell"><div>'+esc(x.descricao)+'</div><div style="font-size:11px; color:var(--text-muted);">'+esc(x.emb)+'</div></td><td style="text-align:center;"><span class="chip chip-neutral">'+(x.curva||"—")+'</span></td>' +
+        '<td class="num tabular" style="font-weight:700;">'+ocF(x.real)+'</td><td class="num tabular">'+fmtNum(x.real/tot*100,1)+'%</td>' +
+        '<td><div style="display:flex; align-items:center; gap:8px;"><span class="tabular" style="min-width:38px;">'+fmtNum(acum,0)+'%</span><div class="vz-bar" style="flex:1;"><i style="width:'+Math.min(100,acum).toFixed(0)+'%; background:#2f6fd6;"></i></div></div></td>' +
+        '<td class="num tabular">'+(x.cap>0?ocF(x.cap):"—")+'</td><td class="num tabular" style="font-weight:800; color:'+OC_COR[x.sit]+';">'+(x.pct==null?"—":fmtNum(x.pct,0)+"%")+'</td></tr>'; }).join("");
+    return '<div class="card card-pad" style="margin-top:14px; border:2px solid var(--accent-soft-border);"><div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;"><div class="section-title" style="margin:0;">Pareto — '+titulo+'</div><span class="chip chip-neutral">'+fmtNum(tot,0)+' '+X.un+' · '+n+' SKUs</span>'+(totCap>0?'<span class="chip chip-neutral">capacidade '+fmtNum(totCap,0)+' · '+fmtNum(tot/totCap*100,0)+'%</span>':'')+'<span style="flex:1"></span><button class="btn btn-sm" '+fecharAttr+'="1">Fechar</button></div>' +
+      '<div class="section-sub" style="margin:4px 0 8px;">Os '+Math.min(25,n)+' SKUs que mais ocupam espaço (clique num SKU para ver a evolução dele no mês).</div>' +
+      '<div class="table-wrap compact" style="max-height:520px;"><table><thead><tr><th class="num">#</th><th>SKU</th><th>Produto</th><th style="text-align:center;">Curva</th><th class="num">Real ('+X.un+')</th><th class="num">% do grupo</th><th>% acumulado</th><th class="num">Capacidade</th><th class="num">% ocup.</th></tr></thead><tbody>'+body+'</tbody></table></div></div>';
+  }
+  function ocIrSku(code){ state.ocView.sku = code; switchTab("ocSku"); }
+
+  // ---- Aba: Curva e Embalagem
+  function renderOcCurvaEmb(){
+    var host = document.getElementById("ocCurvaEmbHost"); if (!host) return;
+    var X = ocCtx(); if (X.vazio){ host.innerHTML = '<div class="empty">Nenhum dia importado ainda.</div>'; return; }
+    var V = X.V, D = ocSkuRows(X), rows = D.rows, meta = state.ocMeta || 80;
+    function colr(p){ return p==null ? "#8a8f98" : (p>100 ? "#d64545" : (p>meta ? "#e0a800" : "#2f6fd6")); }
+    var cv = {}; ["A","B","C","—"].forEach(function(c){ cv[c] = { c:c, real:0, cap:0, n:0 }; });
+    var em = {};
+    rows.forEach(function(x){
+      var c = cv[x.curva||"—"] || cv["—"]; c.real += x.real; c.cap += x.cap; if (x.real>0) c.n++;
+      var e = em[x.emb] || (em[x.emb] = { e:x.emb, real:0, cap:0, hl:0, pal:0, n:0 }); e.real += x.real; e.cap += x.cap; e.pal += x.rPal; e.hl += x.rHl; if (x.real>0) e.n++;
+    });
+    var cvArr = ["A","B","C","—"].map(function(k){ return cv[k]; }).filter(function(x){ return x.real>0 || x.cap>0; });
+    var totReal = cvArr.reduce(function(s,x){ return s+x.real; },0), totCap = cvArr.reduce(function(s,x){ return s+x.cap; },0);
+    var ccor = { A:"#2f6fd6", B:"#e0a800", C:"#8a8f98", "—":"#c9ccd1" };
+    var donutC = ocDonut(cvArr.map(function(x){ return { k:x.c, v:x.real, color:ccor[x.c], l:"Curva "+x.c }; }), [X.un, fmtNum(totReal,0)], "data-occv");
+    var maxB = Math.max.apply(null, cvArr.map(function(x){ return Math.max(x.real, x.cap); }).concat([1]));
+    var barsC = cvArr.map(function(x){ var p = x.cap>0 ? x.real/x.cap*100 : null;
+      return '<div class="oc-row" data-occv="'+x.c+'" style="padding:10px 8px; border-bottom:1px solid var(--border);'+(V.drill && V.drill.t==="curva" && V.drill.v===x.c ? ' background:var(--accent-soft);':'')+'"><div style="display:flex; align-items:baseline; gap:10px;"><span style="display:inline-block; width:14px; height:14px; border-radius:3px; background:'+ccor[x.c]+';"></span><b style="font-size:18px;">Curva '+x.c+'</b><span class="section-sub">'+fmtInt(x.n)+' SKUs · '+fmtNum(totReal?x.real/totReal*100:0,1)+'% do estoque</span><span style="flex:1"></span><b style="font-size:20px; color:'+colr(p)+';">'+(p==null?"sem capacidade":fmtNum(p,1)+"%")+'</b></div>' +
+        '<div style="margin-top:6px; display:grid; grid-template-columns:70px 1fr 90px; gap:6px; align-items:center; font-size:12px;"><span>Real</span><div class="vz-bar" style="height:12px;"><i style="width:'+(x.real/maxB*100).toFixed(1)+'%; background:'+colr(p)+';"></i></div><b class="tabular" style="text-align:right;">'+fmtNum(x.real,0)+'</b>' +
+        '<span>Capacidade</span><div class="vz-bar" style="height:12px;"><i style="width:'+(x.cap/maxB*100).toFixed(1)+'%; background:#2e9e5a;"></i></div><b class="tabular" style="text-align:right;">'+(x.cap>0?fmtNum(x.cap,0):"—")+'</b></div></div>'; }).join("");
+    var embArr = Object.keys(em).map(function(k){ return em[k]; }).filter(function(x){ return x.real>0; }).sort(function(a,b){ return b.real-a.real; });
+    var totE = embArr.reduce(function(s,x){ return s+x.real; },0)||1;
+    var top8 = embArr.slice(0,8), outros = embArr.slice(8).reduce(function(s,x){ return s+x.real; },0);
+    var itemsE = top8.map(function(x,i){ return { k:x.e, v:x.real, color:OC_PALETA[i], l:x.e }; }); if (outros>0) itemsE.push({ k:"__outros", v:outros, color:"#c9ccd1", l:"Outras embalagens" });
+    var donutE = ocDonut(itemsE, [X.un, fmtNum(totE,0)], "data-ocem");
+    var legendaE = itemsE.map(function(x){ return '<div class="oc-row" '+(x.k==="__outros"?'':'data-ocem="'+esc(x.k)+'"')+' style="display:flex; align-items:center; gap:6px; padding:3px 4px; font-size:12px;"><span style="width:11px; height:11px; border-radius:2px; background:'+x.color+';"></span><span style="flex:1;">'+esc(x.l)+'</span><b class="tabular">'+fmtNum(x.v/totE*100,1)+'%</b></div>'; }).join("");
+    var tEmb = '<div class="table-wrap compact" style="max-height:440px;"><table><thead><tr><th>Embalagem</th><th class="num">Paletes</th><th class="num">HL</th><th class="num">Capacidade ('+X.un+')</th><th class="num">% ocup.</th><th>% do estoque</th></tr></thead><tbody>'+embArr.map(function(x){ var p = x.cap>0 ? x.real/x.cap*100 : null, sel = V.drill && V.drill.t==="emb" && V.drill.v===x.e;
+      return '<tr class="oc-row'+(sel?' sel':'')+'" data-ocem="'+esc(x.e)+'"><td>'+esc(x.e)+'</td><td class="num tabular">'+fmtNum(x.pal,0)+'</td><td class="num tabular">'+fmtNum(x.hl,0)+'</td><td class="num tabular">'+(x.cap>0?fmtNum(x.cap,0):"—")+'</td><td class="num tabular" style="font-weight:800; color:'+colr(p)+';">'+(p==null?"—":fmtNum(p,0)+"%")+'</td><td><div style="display:flex; align-items:center; gap:8px;"><span class="tabular" style="min-width:42px;">'+fmtNum(x.real/totE*100,1)+'%</span><div class="vz-bar" style="flex:1;"><i style="width:'+(x.real/embArr[0].real*100).toFixed(0)+'%; background:#2f6fd6;"></i></div></div></td></tr>'; }).join("")+'</tbody></table></div>';
+    var drillC = "", drillE = "";
+    if (V.drill && V.drill.t==="curva") drillC = ocPareto(X, rows.filter(function(x){ return (x.curva||"—")===V.drill.v; }), "Curva "+V.drill.v, "data-ocfecha");
+    if (V.drill && V.drill.t==="emb") drillE = ocPareto(X, rows.filter(function(x){ return x.emb===V.drill.v; }), esc(V.drill.v), "data-ocfecha");
+    var per = V.dia ? "dia "+fmtDate(V.dia) : "média de "+abastPeriodoLabel(V.mes);
+    host.innerHTML = ocFiltroHtml(X, true) +
+      '<div class="section-title" style="margin:20px 0 6px;">Ocupação por curva — '+per+'</div><div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:18px; align-items:center;"><div style="display:flex; justify-content:center;">'+donutC+'</div><div>'+barsC+'</div></div>' +
+      '<div class="section-sub" style="margin-top:6px;">Rosca = participação de cada curva no estoque real. % = real ÷ capacidade da curva (azul até a meta, amarelo da meta a 100%, vermelho acima). Clique para abrir o Pareto.</div>' + drillC +
+      '<div class="section-title" style="margin:26px 0 6px;">Estoque por embalagem — '+per+'</div><div style="display:grid; grid-template-columns:minmax(260px,1fr) minmax(300px,1.6fr); gap:18px; align-items:start;"><div><div style="display:flex; justify-content:center;">'+donutE+'</div><div style="margin-top:8px;">'+legendaE+'</div></div><div>'+tEmb+'</div></div>' + drillE +
+      (D.polOk ? '' : '<div class="section-sub" style="margin-top:8px;">Obs.: não há Política de Estoque para '+abastPeriodoLabel(D.mes)+'; a política exibida usa o mês de referência.</div>');
+    ocFiltroBind(host, renderOcCurvaEmb);
+    ocQ(host, "[data-occv]", function(e){ e.addEventListener("click", function(){ var v = e.getAttribute("data-occv"); V.drill = (V.drill && V.drill.t==="curva" && V.drill.v===v) ? null : { t:"curva", v:v }; renderOcCurvaEmb(); }); });
+    ocQ(host, "[data-ocem]", function(e){ e.addEventListener("click", function(){ var v = e.getAttribute("data-ocem"); V.drill = (V.drill && V.drill.t==="emb" && V.drill.v===v) ? null : { t:"emb", v:v }; renderOcCurvaEmb(); }); });
+    ocQ(host, "[data-ocfecha]", function(e){ e.addEventListener("click", function(){ V.drill = null; renderOcCurvaEmb(); }); });
+    ocQ(host, "[data-ocsku]", function(e){ e.addEventListener("click", function(){ ocIrSku(e.getAttribute("data-ocsku")); }); });
+  }
+
+  // ---- Aba: SKUs
+  function renderOcSku(){
+    var host = document.getElementById("ocSkuHost"); if (!host) return;
+    var X = ocCtx(); if (X.vazio){ host.innerHTML = '<div class="empty">Nenhum dia importado ainda.</div>'; return; }
+    var V = X.V, F = V.sf, D = ocSkuRows(X), all = D.rows, met = X.met;
+    var cnt = { crit:0, warn:0, low:0, ok:0, none:0 }; all.forEach(function(x){ cnt[x.sit]++; });
+    var tReal = all.reduce(function(s,x){ return s+x.real; },0), tCap = all.reduce(function(s,x){ return s+x.cap; },0), tPol = all.reduce(function(s,x){ return s+x.pol; },0);
+    var exTot = all.filter(function(x){ return x.sit==="crit"; }).reduce(function(s,x){ return s+x.exc; },0);
+    function kpi(l, v, s, t, sit){ return '<div class="kpi oc-kpi'+(t?" tone-"+t:"")+(sit && F.sit===sit?" on":"")+'"'+(sit?' data-ocsit="'+sit+'"':'')+'><div class="label">'+esc(l)+'</div><div class="value tabular">'+v+'</div>'+(s?'<div class="sub">'+esc(s)+'</div>':'')+'</div>'; }
+    var kp = '<div class="kpi-grid" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); margin-top:14px;">' +
+      kpi("Real", fmtNum(tReal,0), X.un) + kpi("Capacidade", fmtNum(tCap,0), X.un) + kpi("Política", fmtNum(tPol,0), X.un+" · "+abastPeriodoLabel(D.mes)) +
+      kpi("Acima da capacidade", fmtInt(cnt.crit), "+"+fmtNum(exTot,0)+" "+X.un+" de excesso", cnt.crit?"critical":"good", "crit") + kpi("Acima da política", fmtInt(cnt.warn), "SKUs", cnt.warn?"warning":"good", "warn") +
+      kpi("Abaixo de 50% da política", fmtInt(cnt.low), "risco de ruptura", cnt.low?"warning":"good", "low") + kpi("Dentro do esperado", fmtInt(cnt.ok), "SKUs", "good", "ok") + kpi("Sem parâmetro", fmtInt(cnt.none), "estoque sem capacidade/política", cnt.none?"warning":"", "none") + '</div>';
+    function rank(titulo, lista, campo, cor, sub){
+      var mx = Math.max.apply(null, lista.map(function(x){ return x[campo]; }).concat([0.0001]));
+      return '<div><div class="section-title" style="margin:0 0 4px;">'+titulo+'</div><div class="section-sub" style="margin-bottom:6px;">'+sub+'</div>'+(lista.length ? lista.map(function(x){ return '<div class="oc-row" data-ocsku="'+esc(x.codigo)+'" style="display:grid; grid-template-columns:minmax(120px,1.4fr) 2fr 62px; gap:8px; align-items:center; padding:4px 2px; font-size:12px;" title="'+esc(x.codigo+" · "+x.descricao)+'"><span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;"><b>'+esc(x.codigo)+'</b> '+esc(x.descricao)+'</span><div class="vz-bar" style="height:12px;"><i style="width:'+(x[campo]/mx*100).toFixed(1)+'%; background:'+cor+';"></i></div><b class="tabular" style="text-align:right;">'+fmtNum(x[campo],1)+'</b></div>'; }).join("") : '<div class="section-sub">Nenhum SKU nesta situação.</div>')+'</div>';
+    }
+    var topCrit = all.filter(function(x){ return x.sit==="crit"; }).sort(function(a,b){ return b.exc-a.exc; }).slice(0,10);
+    var topLow = all.filter(function(x){ return x.pol>0 && x.real<x.pol; }).sort(function(a,b){ return b.gap-a.gap; }).slice(0,10);
+    var topWarn = all.filter(function(x){ return x.pol>0 && x.real>x.pol; }).sort(function(a,b){ return (b.real-b.pol)-(a.real-a.pol); }).map(function(x){ x.exp = x.real-x.pol; return x; }).slice(0,10);
+    var rk = '<div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(300px,1fr)); gap:22px; margin-top:20px;">' + rank("Maiores estouros de capacidade", topCrit, "exc", OC_COR.crit, "real − capacidade ("+X.un+")") + rank("Maior excesso sobre a política", topWarn, "exp", OC_COR.warn, "real − política ("+X.un+")") + rank("Maiores faltas contra a política", topLow, "gap", OC_COR.low, "política − real ("+X.un+")") + '</div>';
+    // evolução de um SKU no mês
+    var ev = "";
+    if (V.sku){
+      var sr = all.filter(function(x){ return x.codigo===V.sku; })[0];
+      if (sr){
+        var vals = X.diasMes.map(function(d){
+          var t = 0; X.bs.forEach(function(b){ var doc = state.ocDias[ocIdDia(b,d)]; if (!doc) return; (doc.items||[]).forEach(function(it){ if (it.c!==V.sku) return; var cat = state.peCatalogo[it.c]||{}, fz = (state.duziaSet && state.duziaSet[it.c])?2:1; t += met==="pal" ? (cat.caixasPorPallet>0 ? it.q/(cat.caixasPorPallet/fz) : 0) : (cat.hlPorCaixa>0 ? it.q*cat.hlPorCaixa*fz : 0); }); });
+          return t; });
+        var acima = vals.filter(function(v){ return sr.cap>0 && v>sr.cap*1.02; }).length, mxv = Math.max.apply(null, vals.concat([0]));
+        var ch = ocSvg({ labels:X.diasMes.map(function(d){ return d.slice(8)+"/"+d.slice(5,7); }), line:vals, line2:X.diasMes.map(function(){ return sr.cap>0?sr.cap:null; }), line3:X.diasMes.map(function(){ return sr.pol>0?sr.pol:null; }), lineColor:"#e07b00", line2Color:"#2e9e5a", line3Color:"#7a4bd1", minBar:44, fmtVal:function(v){ return fmtNum(v,0); }, fmtAxis:function(v){ return fmtNum(v,0); }, h:280 });
+        ev = '<div class="card card-pad" style="margin-top:20px; border:2px solid var(--accent-soft-border);"><div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;"><div class="section-title" style="margin:0;">SKU '+esc(sr.codigo)+' — '+esc(sr.descricao)+'</div><span class="chip chip-neutral">'+esc(sr.emb)+'</span><span class="chip chip-neutral">Curva '+(sr.curva||"—")+'</span><span class="chip" style="background:'+OC_COR[sr.sit]+'; color:#fff;">'+OC_SIT[sr.sit]+'</span><span style="flex:1"></span><button class="btn btn-sm" data-ocsku="">Fechar</button></div>' +
+          '<div class="kpi-grid" style="grid-template-columns:repeat(auto-fit,minmax(130px,1fr)); margin-top:10px;">'+kpi("Real médio", ocF(sr.real), X.un)+kpi("Capacidade", sr.cap>0?ocF(sr.cap):"—", X.un)+kpi("Política", sr.pol>0?ocF(sr.pol):"—", X.un)+kpi("Pico no mês", ocF(mxv), X.un)+kpi("Dias acima da capacidade", String(acima), "de "+X.diasMes.length+" dias", acima?"critical":"good")+'</div>' +
+          '<div class="section-sub" style="margin:6px 0;">Evolução diária em '+abastPeriodoLabel(V.mes)+' — <b style="color:#e07b00;">linha laranja = real</b> · <b style="color:#2e9e5a;">verde = capacidade</b> · <b style="color:#7a4bd1;">tracejada roxa = política</b></div>'+ch+'</div>';
+      } else ev = '<div class="card card-pad" style="margin-top:20px;"><div class="section-sub">O SKU '+esc(V.sku)+' não tem estoque, capacidade nem política neste período.</div><button class="btn btn-sm" data-ocsku="">Fechar</button></div>';
+    }
+    // tabela
+    var busca = (F.busca||"").toLowerCase().trim();
+    var lista = all.filter(function(x){ return (F.sit==="all" || x.sit===F.sit) && (F.curva==="all" || (x.curva||"—")===F.curva) && (!busca || (x.codigo+" "+x.descricao+" "+x.emb).toLowerCase().indexOf(busca)>=0); });
+    var ords = { exc:["Maior estouro (real − capacidade)", function(a,b){ return b.exc-a.exc; }], real:["Maior ocupação (real)", function(a,b){ return b.real-a.real; }], pct:["Maior % de ocupação", function(a,b){ return (b.pct==null?-1:b.pct)-(a.pct==null?-1:a.pct); }], gap:["Maior falta (política − real)", function(a,b){ return b.gap-a.gap; }], cod:["Código", function(a,b){ return a.codigo.localeCompare(b.codigo, "pt-BR", {numeric:true}); }] };
+    lista.sort((ords[F.ord]||ords.exc)[1]);
+    var LIM = 300;
+    var linhas = lista.slice(0,LIM).map(function(x){
+      return '<tr class="oc-row'+(V.sku===x.codigo?' sel':'')+'" data-ocsku="'+esc(x.codigo)+'"><td class="tabular">'+esc(x.codigo)+'</td><td class="desc-cell"><div>'+esc(x.descricao)+'</div><div style="font-size:11px; color:var(--text-muted);">'+esc(x.emb)+'</div></td><td style="text-align:center;"><span class="chip chip-neutral">'+(x.curva||"—")+'</span></td>' +
+        '<td class="num tabular" style="font-weight:700;">'+ocF(x.real)+'</td><td class="num tabular">'+(x.cap>0?ocF(x.cap):"—")+'</td><td class="num tabular">'+(x.pol>0?ocF(x.pol):"—")+'</td><td class="num tabular" style="font-weight:800; color:'+OC_COR[x.sit]+';">'+(x.pct==null?"—":fmtNum(x.pct,0)+"%")+'</td><td>'+ocBul(x)+'</td><td><span class="chip" style="background:'+OC_COR[x.sit]+'; color:#fff; white-space:nowrap;">'+OC_SIT[x.sit]+'</span></td></tr>'; }).join("");
+    var pillsSit = [["all","Todas"],["crit","Acima da capacidade"],["warn","Acima da política"],["low","Abaixo da política"],["ok","Dentro"],["none","Sem parâmetro"]].map(function(a){ return '<button class="pill'+(F.sit===a[0]?" active":"")+'" data-ocsit="'+a[0]+'">'+a[1]+'</button>'; }).join("");
+    var pillsCv = ["all","A","B","C","—"].map(function(c){ return '<button class="pill'+(F.curva===c?" active":"")+'" data-occvf="'+c+'">'+(c==="all"?"Todas":c)+'</button>'; }).join("");
+    var tbl = '<div class="section-title" style="margin:22px 0 8px;">Todos os SKUs</div><div style="display:flex; gap:16px; flex-wrap:wrap; align-items:flex-end;"><div class="vz-grp"><span class="t">Situação</span><div>'+pillsSit+'</div></div><div class="vz-grp"><span class="t">Curva</span><div>'+pillsCv+'</div></div>' +
+      '<div class="field editable" style="margin:0;"><label>Buscar SKU / produto</label><input type="text" id="ocSkuBusca" value="'+esc(F.busca)+'" placeholder="código ou nome"></div><div class="field editable" style="margin:0;"><label>Ordenar</label><select id="ocSkuOrd">'+Object.keys(ords).map(function(k){ return '<option value="'+k+'"'+(F.ord===k?" selected":"")+'>'+ords[k][0]+'</option>'; }).join("")+'</select></div><span style="flex:1"></span><button class="btn btn-sm" id="ocSkuExp">⬇ Exportar Excel</button></div>' +
+      '<div class="table-wrap compact" style="margin-top:10px; max-height:640px;"><table><thead><tr><th>SKU</th><th>Produto</th><th style="text-align:center;">Curva</th><th class="num">Real ('+X.un+')</th><th class="num">Capacidade</th><th class="num">Política</th><th class="num">% ocup.</th><th>Real × capacidade × política</th><th>Situação</th></tr></thead><tbody>'+linhas+'</tbody></table></div>' +
+      '<div class="section-sub" style="margin-top:6px;">'+(lista.length>LIM?'Mostrando '+LIM+' de '+lista.length+' SKUs — use os filtros ou exporte. ':fmtInt(lista.length)+' SKUs. ')+'Barra = real · traço verde = capacidade · traço roxo = política. Capacidade = distribuição da capacidade da filial pelo peso do SKU na Política do mês de referência; política = objetivo do mês escolhido'+(D.polOk?'':' (sem política para este mês: usando o mês de referência)')+'.</div>';
+    host.innerHTML = ocFiltroHtml(X, true) + kp + rk + ev + tbl;
+    ocFiltroBind(host, renderOcSku);
+    ocQ(host, "[data-ocsit]", function(e){ e.addEventListener("click", function(){ var v = e.getAttribute("data-ocsit"); F.sit = (F.sit===v && v!=="all") ? "all" : v; renderOcSku(); }); });
+    ocQ(host, "[data-occvf]", function(e){ e.addEventListener("click", function(){ F.curva = e.getAttribute("data-occvf"); renderOcSku(); }); });
+    ocQ(host, "[data-ocsku]", function(e){ e.addEventListener("click", function(){ V.sku = (V.sku===e.getAttribute("data-ocsku")) ? "" : e.getAttribute("data-ocsku"); renderOcSku(); if (V.sku){ var ev2 = host.querySelector(".card[style*='accent-soft-border']"); if (ev2 && ev2.scrollIntoView) ev2.scrollIntoView({ block:"nearest" }); } }); });
+    document.getElementById("ocSkuOrd").addEventListener("change", function(){ F.ord = this.value; renderOcSku(); });
+    var bi = document.getElementById("ocSkuBusca"); bi.addEventListener("change", function(){ F.busca = this.value; renderOcSku(); });
+    bi.addEventListener("keydown", function(ev3){ if (ev3.key==="Enter"){ F.busca = this.value; renderOcSku(); } });
+    document.getElementById("ocSkuExp").addEventListener("click", function(){
+      exportRows(lista.map(function(x){ return { "SKU":x.codigo, "Produto":x.descricao, "Embalagem":x.emb, "Curva":x.curva||"—", "Real (pal)":Math.round(x.rPal*100)/100, "Capacidade (pal)":Math.round(x.cPal*100)/100, "Política (pal)":Math.round(x.pPal*100)/100, "Real (HL)":Math.round(x.rHl*100)/100, "Capacidade (HL)":Math.round(x.cHl*100)/100, "Política (HL)":Math.round(x.pHl*100)/100, "% ocupação":x.pct==null?"":Math.round(x.pct*10)/10, "Situação":OC_SIT[x.sit] }; }), "ocupacao_sku_"+(V.dia||V.mes)+".xlsx", "SKUs", [{wch:9},{wch:42},{wch:20},{wch:7},{wch:11},{wch:14},{wch:13},{wch:11},{wch:14},{wch:13},{wch:11},{wch:26}]);
+    });
+  }
+
+  // ---- Aba: Visão anual (política × capacidade × real por mês)
+  function ocPolMes(bs, mes){
+    var okMes = peMesesAlvoDisponiveis().indexOf(mes)>=0; if (!okMes) return null;
+    var pal = 0, hl = 0;
+    bs.forEach(function(b){ ocPalMes(b, mes).forEach(function(x){ if (x.pal>0 && x.hlPal){ pal += x.pal; hl += x.pal*x.hlPal; } }); });
+    return (pal>0) ? { pal:pal, hl:hl } : null;
+  }
+  function renderOcAnual(){
+    var host = document.getElementById("ocAnualHost"); if (!host) return;
+    var X = ocCtx(); if (X.vazio){ host.innerHTML = '<div class="empty">Nenhum dia importado ainda.</div>'; return; }
+    var V = X.V, met = X.met, meta = state.ocMeta || 80, serie = ocSerie(X.bs, V.mkt);
+    var capPal = 0, capHl = 0; X.bs.forEach(function(b){ var C = ocCalc(b); capPal += C.p.cap; capHl += C.capHl; });
+    var cap = met==="pal" ? capPal : capHl, linhas = [];
+    for (var m = 1; m<=12; m++){
+      var mk = V.ano+"-"+String(m).padStart(2,"0"), ds = serie.filter(function(x){ return x.data.slice(0,7)===mk; }), pol = ocPolMes(X.bs, mk);
+      var real = ds.length ? ds.reduce(function(s,x){ return s+(met==="pal"?x.pal:x.hl); },0)/ds.length : null, pico = ds.length ? Math.max.apply(null, ds.map(function(x){ return met==="pal"?x.pal:x.hl; })) : null;
+      var pv = pol ? (met==="pal"?pol.pal:pol.hl) : null;
+      linhas.push({ mk:mk, lbl:abastPeriodoLabel(mk), n:ds.length, real:real, pico:pico, pol:pv, pctCap:(real!=null && cap>0) ? real/cap*100 : null, pctPol:(real!=null && pv>0) ? real/pv*100 : null, diasAcima:ds.filter(function(x){ return cap>0 && (met==="pal"?x.pal:x.hl) > cap; }).length });
+    }
+    function colr(p){ return p==null ? "#8a8f98" : (p>100 ? "#d64545" : (p>meta ? "#e0a800" : "#2f6fd6")); }
+    // gráfico de barras agrupadas
+    var W = 980, H = 320, pl = 54, pr = 16, pt = 26, pb = 36, pw = W-pl-pr, ph = H-pt-pb, gW = pw/12, bw = Math.min(22, gW/4);
+    var vmax = Math.max.apply(null, linhas.map(function(l){ return Math.max(l.real||0, l.pol||0); }).concat([cap, 1]))*1.12;
+    function y(v){ return pt+ph-v/vmax*ph; }
+    var g = '<svg viewBox="0 0 '+W+' '+H+'" width="100%" style="display:block; max-width:1100px; font-family:Inter,sans-serif;">';
+    for (var i = 0; i<=4; i++){ var gv = vmax*i/4; g += '<line x1="'+pl+'" x2="'+(W-pr)+'" y1="'+y(gv)+'" y2="'+y(gv)+'" stroke="var(--gridline)"/><text x="'+(pl-6)+'" y="'+(y(gv)+4)+'" font-size="11" text-anchor="end" fill="var(--text-muted)">'+fmtNum(gv,0)+'</text>'; }
+    linhas.forEach(function(l, k){
+      var cx = pl+gW*k+gW/2, sel = l.mk===V.mes;
+      [[l.pol,"#7a4bd1",-1],[l.real,colr(l.pctCap),1]].forEach(function(b){ if (b[0]==null) return; g += '<rect class="oc-seg" data-ocmes="'+l.mk+'" x="'+(b[2]<0?cx-bw-1:cx+1)+'" y="'+y(b[0])+'" width="'+bw+'" height="'+Math.max(0,pt+ph-y(b[0]))+'" rx="3" fill="'+b[1]+'"><title>'+l.lbl+': '+(b[2]<0?"política ":"real ")+fmtNum(b[0],0)+'</title></rect>'; });
+      g += '<text x="'+cx+'" y="'+(H-14)+'" font-size="12" text-anchor="middle" font-weight="'+(sel?800:500)+'" fill="var(--text-'+(sel?'primary':'muted')+')">'+esc(abastPeriodoLabel(l.mk).slice(0,3))+'</text>';
+      if (l.pctCap!=null) g += '<text x="'+cx+'" y="'+(y(Math.max(l.real||0,l.pol||0))-6)+'" font-size="11" font-weight="800" text-anchor="middle" fill="'+colr(l.pctCap)+'">'+fmtNum(l.pctCap,0)+'%</text>';
+    });
+    if (cap>0) g += '<line x1="'+pl+'" x2="'+(W-pr)+'" y1="'+y(cap)+'" y2="'+y(cap)+'" stroke="#2e9e5a" stroke-width="2.5" stroke-dasharray="7 4"/><text x="'+(W-pr)+'" y="'+(y(cap)-5)+'" font-size="11" font-weight="800" text-anchor="end" fill="#2e9e5a">Capacidade '+fmtNum(cap,0)+'</text>';
+    g += '</svg>';
+    var com = linhas.filter(function(l){ return l.real!=null; }), mediaReal = com.length ? com.reduce(function(s,l){ return s+l.real; },0)/com.length : null, mediaPol = (function(){ var a = linhas.filter(function(l){ return l.pol!=null; }); return a.length ? a.reduce(function(s,l){ return s+l.pol; },0)/a.length : null; })();
+    function kpi(l,v,s,t){ return '<div class="kpi'+(t?" tone-"+t:"")+'"><div class="label">'+esc(l)+'</div><div class="value tabular">'+v+'</div>'+(s?'<div class="sub">'+esc(s)+'</div>':'')+'</div>'; }
+    var pm = (mediaReal!=null && cap>0) ? mediaReal/cap*100 : null;
+    var kp = '<div class="kpi-grid" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); margin-top:14px;">'+kpi("Capacidade", fmtNum(cap,0), X.un)+kpi("Real médio do ano", mediaReal==null?"—":fmtNum(mediaReal,0), com.length+" meses com dados")+kpi("Política média", mediaPol==null?"—":fmtNum(mediaPol,0), X.un)+kpi("Ocupação média", pm==null?"—":fmtNum(pm,1)+"%", "real ÷ capacidade", pm==null?"":(pm>100?"critical":(pm>meta?"warning":"good")))+kpi("Meses acima da capacidade", String(linhas.filter(function(l){ return l.pctCap>100; }).length), "de "+com.length, "")+'</div>';
+    var tb = '<div class="table-wrap compact" style="margin-top:12px;"><table><thead><tr><th>Mês</th><th class="num">Política ('+X.un+')</th><th class="num">Capacidade</th><th class="num">Real (média)</th><th class="num">Pico no mês</th><th class="num">Real ÷ capacidade</th><th>Ocupação</th><th class="num">Real ÷ política</th><th class="num">Dias acima da capacidade</th></tr></thead><tbody>'+linhas.map(function(l){
+      return '<tr class="oc-row'+(l.mk===V.mes?' sel':'')+'" data-ocmes="'+l.mk+'"><td><b>'+esc(l.lbl)+'</b>'+(l.n?'<span class="section-sub"> · '+l.n+' dias</span>':'')+'</td><td class="num tabular">'+(l.pol==null?"—":fmtNum(l.pol,0))+'</td><td class="num tabular">'+(cap>0?fmtNum(cap,0):"—")+'</td><td class="num tabular" style="font-weight:700;">'+(l.real==null?"—":fmtNum(l.real,0))+'</td><td class="num tabular">'+(l.pico==null?"—":fmtNum(l.pico,0))+'</td><td class="num tabular" style="font-weight:800; color:'+colr(l.pctCap)+';">'+(l.pctCap==null?"—":fmtNum(l.pctCap,1)+"%")+'</td>' +
+        '<td><div class="vz-bar" style="min-width:120px;"><i style="width:'+Math.min(100,l.pctCap||0).toFixed(0)+'%; background:'+colr(l.pctCap)+';"></i></div></td><td class="num tabular">'+(l.pctPol==null?"—":fmtNum(l.pctPol,0)+"%")+'</td><td class="num tabular">'+(l.n?l.diasAcima:"—")+'</td></tr>'; }).join("")+'</tbody></table></div>';
+    host.innerHTML = ocFiltroHtml(X, false).replace(/<div class="vz-grp"><span class="t">Mês<\/span>[\s\S]*?<\/select><\/div><\/div><\/div>/, '') + kp +
+      '<div class="section-title" style="margin:20px 0 6px;">'+V.ano+' — política × real por mês (roxo = política · barra colorida = real · linha verde = capacidade)</div>'+g + '<div class="section-title" style="margin:18px 0 0;">Mês a mês</div>'+tb +
+      '<div class="section-sub" style="margin-top:8px;">Política = soma do estoque objetivo dos SKUs no mês (só meses com Política de Estoque calculada). Capacidade = parâmetro da aba Capacidade. Real = média diária do estoque da 02.05.02. Clique num mês (barra ou linha) para abrir os SKUs dele.</div>';
+    ocFiltroBind(host, renderOcAnual);
+    ocQ(host, "[data-ocmes]", function(e){ e.addEventListener("click", function(){ V.mes = e.getAttribute("data-ocmes"); V.dia = ""; V.ano = V.mes.slice(0,4); switchTab("ocSku"); }); });
   }
 
   async function boot(){
