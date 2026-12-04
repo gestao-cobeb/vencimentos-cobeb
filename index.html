@@ -1009,7 +1009,7 @@
     peBusca: "",
     peCatalogo: {},                // codigo -> {descricao, embalagem, caixasPorPallet, hlPorCaixa} — politicaEstoqueCatalogo/atual
     peLeadTime: { porCodigo:{}, fabricas:{} }, // politicaEstoqueLeadTime/atual
-    duziaSet: (function(){ var m={}; ["972","978","982","988","2006","2532","2538","2546","3733","16480","20329","20530","23186","24819","26754","29700","32749","33857","36241"].forEach(function(c){ m[c]=1; }); return m; })(),  // padrão embutido; a lista salva em config/duzia substitui quando carregar
+    duziaSet: (function(){ var m={}; ["972","978","982","988","2006","2532","2538","2546","2548","3733","16480","20329","23186","24819","26754","29700","32749","33857","36241"].forEach(function(c){ m[c]=1; }); return m; })(),  // padrão embutido; a lista salva em config/duzia substitui quando carregar
     vendaDiasMin: 7,               // virada de mês: usa venda do mês anterior até o mês atual ter este nº de dias com venda
     duziaSetOld: {},                 // codigo -> 1 (produto em dúzia) — config/duzia
     abastPowerList: {},           // codigo -> % extra de estoque objetivo (Power List) — abastPowerList/atual
