@@ -11044,11 +11044,12 @@ var MC_PADRAO = {"areas": ["Regulador", "Picking RGB", "Picking OW", "Segregaç�
     var sel = dia && U.end ? (T.rows.filter(function(r){ return r.end===U.end; })[0] || (ans[0] && ans[0].est.filter(function(r){ return r.end===U.end; })[0])) : null;
     var foraPA = dia && ans[0] && ans[0].foraPA.length ? '<div class="section-sub" style="margin-top:8px;">Endereços PA contados e <b>não cadastrados</b> no layout: '+ans[0].foraPA.map(function(f){ return esc(f.end); }).join(", ")+'</div>' : '';
     var CB = mlCorrBloco(X, "est");
-    host.innerHTML = mlFiltroHtml(X) + CB.html + mlFiltrosPills(S, { cv:true, extra:[["acima","Acima da capacidade"],["misto","Com SKU fora da curva"]] }) +
+    var corpo = mlFiltrosPills(S, { cv:true, extra:[["acima","Acima da capacidade"],["misto","Com SKU fora da curva"]] }) +
       '<div class="section-title" style="margin:16px 0 6px;">Endereços de estoque — '+mlPeriodoLbl(X)+' <span class="chip chip-neutral">'+T.rows.length+'</span></div>' +
       '<div class="table-wrap compact" style="max-height:560px;"><table><thead>'+head+'</thead><tbody>'+linhas.join("")+'</tbody></table></div>'+foraPA +
       '<div class="section-sub" style="margin-top:6px;">'+(dia?'Clique num endereço para ver os SKUs dele. ':'')+'Status: OK = curva predominante (maior volume em paletes) igual à curva do endereço · NOK = diferente · Vazio = nada contado.</div>' + (sel && dia ? mlDetalheEnd(X, "est", sel) : '') +
       '<div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(320px,1fr)); gap:24px; margin-top:24px; align-items:start;">'+matH+mlAnaliseGrupo("Aderência por curva do endereço","% de endereços OK em cada curva cadastrada (endereços-dia contados).", gCurva)+embH+'</div>';
+    host.innerHTML = mlFiltroHtml(X) + mlVwBar(U, "est", CB) + (U.vw.est ? CB.html : corpo);
     mlFiltroBind(host, renderMlCurva); mlFiltrosBind(host, S, renderMlCurva); mlTooltips(host); mlCorrBind(host, X, CB, renderMlCurva);
     ocQ(host, "[data-mlend]", function(b){ b.addEventListener("click", function(){ U.end = (U.end===b.getAttribute("data-mlend")) ? "" : b.getAttribute("data-mlend"); renderMlCurva(); }); });
     ocQ(host, "[data-mlfecha]", function(b){ b.addEventListener("click", function(){ U.end = ""; renderMlCurva(); }); });
@@ -11080,9 +11081,9 @@ var MC_PADRAO = {"areas": ["Regulador", "Picking RGB", "Picking OW", "Segregaç�
     var CB = tipo==="pk" ? mlCorrBloco(X, "pk") : { html:"", itens:[] };
     host.innerHTML = mlFiltroHtml(X) +
       '<div class="kpi-grid" style="grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); margin-top:14px;">'+mlKpi("Aderência", mlPct(ac.pct), mlPeriodoLbl(X), "", mlCorAd(ac.pct, meta))+mlKpi("OK", fmtInt(ac.ok), "endereços"+(dia?"":"-dia"), "", ML_COR.ok)+mlKpi("NOK", fmtInt(ac.nok), "endereços"+(dia?"":"-dia"), "", ac.nok?ML_COR.nok:ML_COR.ok)+mlKpi("Vazios", fmtInt(ac.vazio), "nada contado")+'</div>' +
-      CB.html + mlFiltrosPills(S, { extra: tipo==="pk" ? [["sem","Sem produto no layout"]] : [] }) +
+      mlVwBar(U, tipo, CB) + (U.vw[tipo] ? CB.html : '') + (U.vw[tipo] ? '' : mlFiltrosPills(S, { extra: tipo==="pk" ? [["sem","Sem produto no layout"]] : [] }) +
       '<div class="section-title" style="margin:16px 0 6px;">'+titulo+' — '+mlPeriodoLbl(X)+' <span class="chip chip-neutral">'+T.rows.length+'</span></div><div class="table-wrap compact" style="max-height:540px;"><table><thead>'+head+'</thead><tbody>'+linhas.join("")+'</tbody></table></div>'+extra+sem+
-      (sel ? mlDetalheEnd(X, tipo, sel) : '')+'<div style="margin-top:22px;">'+invH+'</div>';
+      (sel ? mlDetalheEnd(X, tipo, sel) : '')+'<div style="margin-top:22px;">'+invH+'</div>');
     mlFiltroBind(host, fn); mlFiltrosBind(host, S, fn); mlTooltips(host); if (tipo==="pk") mlCorrBind(host, X, CB, fn);
     ocQ(host, "[data-mlend]", function(b){ b.addEventListener("click", function(){ U.end = (U.end===b.getAttribute("data-mlend")) ? "" : b.getAttribute("data-mlend"); fn(); }); });
     ocQ(host, "[data-mlfecha]", function(b){ b.addEventListener("click", function(){ U.end = ""; fn(); }); });
@@ -11222,10 +11223,15 @@ var MC_PADRAO = {"areas": ["Regulador", "Picking RGB", "Picking OW", "Segregaç�
     var tit = tipo==="est" ? "Plano de correção — estoque" : "Plano de correção — picking";
     var sub = tipo==="est" ? "🔴 Alta: a curva predominante do endereço está errada · 🟡 Média: endereço na curva certa, mas com SKU de outra curva misturado. O destino sugerido é um endereço da curva real do SKU com espaço livre." : "🔴 Alta: o SKU do layout não está no endereço (outro produto ocupa o lugar) · 🟡 Média: o SKU do layout está lá, mas com outro produto junto. O destino sugerido é o endereço de picking do SKU que está fora.";
     var html = '<div class="card card-pad" style="margin-top:16px; border:2px solid var(--accent-soft-border);"><div style="display:flex; gap:12px; flex-wrap:wrap; align-items:center;"><div class="section-title" style="margin:0;">🛠 '+tit+' — '+fmtDate(U.dia)+'</div><span style="flex:1"></span><div>'+pills+'</div><button class="btn btn-primary" data-mlcfolha="1">📄 Folha do operador</button><button class="btn" data-mlcfxls="1">⬇ Excel</button></div><div class="section-sub" style="margin-top:6px;">'+sub+(U.per!=="dia"?' <b>Usa o dia selecionado ('+fmtDate(U.dia)+').</b>':'')+'</div>'+(fil.length ? mlCorrCards(fil.slice(0,40), tipo)+(fil.length>40?'<div class="section-sub" style="margin-top:8px;">Mostrando 40 de '+fil.length+'. A folha e o Excel levam todos.</div>':'') : '<div class="empty" style="margin-top:10px;">Nenhum endereço para corrigir neste dia. 👏</div>')+'</div>';
-    return { html:html, itens:fil, tipo:tipo };
+    return { html:html, itens:fil, tipo:tipo, total:itens.length, nA:nA };
+  }
+  function mlVwBar(U, t, CB){
+    U.vw = U.vw || { est:false, pk:false }; var on = !!U.vw[t], nome = t==="est" ? "Plano de Correção Estoque" : "Plano de Correção Picking";
+    return '<div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-top:14px;"><button class="pill'+(!on?" active":"")+'" data-mlvw="0" style="font-size:14px; padding:8px 16px;">📋 Ver em tabela</button><button class="pill'+(on?" active":"")+'" data-mlvw="1" style="font-size:14px; padding:8px 16px;">🛠 '+nome+' <span class="chip" style="background:'+(CB.nA?ML_COR.nok:ML_COR.ok)+'; color:#fff; margin-left:4px;">'+(CB.total||0)+'</span></button></div>';
   }
   function mlCorrBind(host, X, B, rerender){
     var C = X.U.cf;
+    ocQ(host, "[data-mlvw]", function(b){ b.addEventListener("click", function(){ X.U.vw[B.tipo] = b.getAttribute("data-mlvw")==="1"; rerender(); }); });
     ocQ(host, "[data-mlcf]", function(b){ b.addEventListener("click", function(){ C[B.tipo] = b.getAttribute("data-mlcf"); rerender(); }); });
     var nome = B.tipo==="est" ? "correcao_estoque" : "correcao_picking";
     ocQ(host, "[data-mlcfolha]", function(b){ b.addEventListener("click", function(){ if (!B.itens.length){ avisoTela("Nada para imprimir com o filtro atual."); return; } fdSalvarBlob(new Blob([mlFolhaCorrecao(X, B.itens, B.tipo==="est" ? "Correção de endereços de estoque (curva ABC)" : "Correção de endereços de picking")], { type:"text/html" }), nome+"_"+mlSlug(X.base)+"_"+X.U.dia+".html"); }); });
