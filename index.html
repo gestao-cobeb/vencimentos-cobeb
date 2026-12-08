@@ -10058,7 +10058,12 @@
       if (!de || !ate || de > ate){ A.msg = "Período inválido."; renderOcApi(); return; }
       try{ localStorage.setItem("ocApiChave", key); }catch(e){}
       A.de = de; A.ate = ate; A.busy = true; A.msg = "Buscando "+fmtDate(de)+" a "+fmtDate(ate)+"…"; renderOcApi();
-      fetch(OC_API+"?de="+de+"&ate="+ate, { headers:{ "X-Chave":key } }).then(function(r){
+      var qs = "?de="+de+"&ate="+ate, h = { headers:{ "X-Chave":key } };
+      function direto(){ return fetch(OC_API+qs, h); }
+      var viaSite = /^https?:$/.test(location.protocol) && !/claude\.ai|claudeusercontent|anthropic/i.test(location.hostname)
+        ? fetch("/api/leitura/estoque-promax"+qs, h).then(function(r){ var ct = r.headers.get("content-type") || ""; return (r.status===404 || /text\/html/i.test(ct)) ? direto() : r; }).catch(function(){ return direto(); })
+        : direto();
+      viaSite.then(function(r){
         if (r.status===401 || r.status===403) throw new Error("Chave recusada pela API (HTTP "+r.status+").");
         if (!r.ok) throw new Error("A API respondeu HTTP "+r.status+".");
         return r.text();
