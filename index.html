@@ -877,6 +877,7 @@
     <div class="card card-pad">
       <div class="section-title">Ocupação de estoque — real × capacidade</div>
       <div class="section-sub">Estoque diário da 02.05.02 convertido em paletes e HL e comparado com a capacidade de cada filial.</div>
+      <div id="ocApiHost" style="margin-top:12px;"></div>
       <div id="ocOcupHost" style="margin-top:12px;"></div>
     </div>
   </section>
@@ -10009,7 +10010,69 @@
     XLSX.utils.book_append_sheet(wb, w1, "Resumo"); XLSX.utils.book_append_sheet(wb, w2, "SKU a SKU");
     saveWorkbook(wb, "ocupacao_conferencia_"+dia+".xlsx");
   }
+
+  // ---- Atualização da ocupação direto da API do painel de estoque (02.05.02 do Promax)
+  var OC_API = "https://estoque.cobeb.com.br/api/leitura/estoque-promax";
+  state.ocApi = { de:"", ate:"", msg:"", busy:false };
+  function ocCsv(txt){
+    var rows = [], row = [], cur = "", q = false;
+    for (var i = 0; i < txt.length; i++){ var ch = txt[i];
+      if (q){ if (ch==='"'){ if (txt[i+1]==='"'){ cur += '"'; i++; } else q = false; } else cur += ch; }
+      else if (ch==='"') q = true;
+      else if (ch===","){ row.push(cur); cur = ""; }
+      else if (ch==="\n"){ row.push(cur); rows.push(row); row = []; cur = ""; }
+      else if (ch!=="\r") cur += ch;
+    }
+    if (cur!=="" || row.length){ row.push(cur); rows.push(row); }
+    return rows;
+  }
+  function ocApiDias(csv){
+    var rows = ocCsv(csv), H = rows[0] || [], ix = {}; H.forEach(function(h, k){ ix[String(h).trim().toLowerCase()] = k; });
+    ["data","filial","cod_prod","disponivel"].forEach(function(c){ if (!(c in ix)) throw new Error("A resposta não tem a coluna \""+c+"\"."); });
+    var MAPA = { PM:"Pará de Minas", LP:"Lagoa da Prata", AB:"Abaeté" }, dias = {}, n = 0;
+    for (var i = 1; i < rows.length; i++){ var r = rows[i]; if (!r || r.length < 4) continue;
+      var data = String(r[ix.data]||"").slice(0,10), base = matchBase(r[ix.filial]) || MAPA[String(r[ix.revenda]||"").trim().toUpperCase()]; if (!data || !base) continue;
+      var c = normCodigoStr(r[ix.cod_prod]), q = abastParseQtdCaixas(r[ix.disponivel]); if (!c || q==null || q<=0) continue;
+      var k = base+"|"+data, d = dias[k] || (dias[k] = { base:base, data:data, items:[] }); d.items.push({ c:c, q:q, d:ix.deposito!=null && r[ix.deposito] ? String(r[ix.deposito]).trim() : "" }); n++;
+    }
+    return { dias:Object.keys(dias).map(function(k){ return dias[k]; }), linhas:n };
+  }
+  function renderOcApi(){
+    var host = document.getElementById("ocApiHost"); if (!host) return;
+    var A = state.ocApi, hoje = todayISO(), ult = {};
+    Object.keys(state.ocDias).forEach(function(k){ var d = state.ocDias[k]; if (!ult[d.base] || d.data > ult[d.base]) ult[d.base] = d.data; });
+    function idade(d){ return Math.round((new Date(hoje+"T12:00:00") - new Date(d+"T12:00:00"))/86400000); }
+    if (!A.de){ var mn = BASES.map(function(b){ return ult[b]; }).filter(Boolean).sort()[0]; var base0 = mn ? new Date(mn+"T12:00:00") : new Date(hoje+"T12:00:00"); if (mn) base0.setDate(base0.getDate()+1); else base0.setDate(base0.getDate()-7); A.de = base0.toISOString().slice(0,10); if (A.de > hoje) A.de = hoje; }
+    if (!A.ate) A.ate = hoje;
+    var chave = ""; try{ chave = localStorage.getItem("ocApiChave") || ""; }catch(e){}
+    var chips = BASES.map(function(b){ var u = ult[b], id = u ? idade(u) : null, cor = id==null ? "#d64545" : (id>=3 ? "#d64545" : (id>=2 ? "#e0a800" : "#2e9e5a"));
+      return '<span class="chip" style="background:'+cor+'; color:#fff; font-weight:700; padding:4px 10px;">'+esc(b)+': '+(u ? fmtDate(u)+(id>0 ? " ("+id+(id===1?" dia":" dias")+" atrás)" : " (hoje)") : "sem dados")+'</span>'; }).join(" ");
+    var aberto = A.open;
+    host.innerHTML = '<div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;"><b>Último dia recebido:</b> '+chips+'<span style="flex:1"></span><button class="btn btn-sm" id="ocApiTog">'+(aberto?'Fechar atualização':'🔄 Atualizar da API')+'</button></div>' +
+      (aberto ? '<div class="card card-pad" style="margin-top:10px; border:2px solid var(--accent-soft-border);"><div class="section-sub" style="margin-bottom:8px;">Busca a 02.05.02 diária do painel de estoque (Promax) e grava os dias que faltam. A chave fica só neste navegador. Dias que já existem são substituídos pelos da API.</div><div style="display:flex; gap:12px; flex-wrap:wrap; align-items:flex-end;"><div class="field editable" style="margin:0; min-width:220px;"><label>Chave de acesso (X-Chave)</label><input type="password" id="ocApiKey" value="'+esc(chave)+'" autocomplete="off"></div><div class="field editable" style="margin:0;"><label>De</label><input type="date" id="ocApiDe" value="'+A.de+'"></div><div class="field editable" style="margin:0;"><label>Até</label><input type="date" id="ocApiAte" value="'+A.ate+'"></div><button class="btn btn-primary" id="ocApiGo"'+(A.busy?' disabled':'')+'>'+(A.busy?'Buscando…':'Buscar e gravar')+'</button></div><div id="ocApiMsg" class="section-sub" style="margin-top:8px;">'+esc(A.msg)+'</div></div>' : '');
+    var tg = document.getElementById("ocApiTog"); if (tg) tg.addEventListener("click", function(){ A.open = !A.open; renderOcApi(); });
+    var go = document.getElementById("ocApiGo"); if (!go) return;
+    go.addEventListener("click", function(){
+      var key = document.getElementById("ocApiKey").value.trim(), de = document.getElementById("ocApiDe").value, ate = document.getElementById("ocApiAte").value;
+      if (!key){ A.msg = "Informe a chave de acesso."; renderOcApi(); return; }
+      if (!de || !ate || de > ate){ A.msg = "Período inválido."; renderOcApi(); return; }
+      try{ localStorage.setItem("ocApiChave", key); }catch(e){}
+      A.de = de; A.ate = ate; A.busy = true; A.msg = "Buscando "+fmtDate(de)+" a "+fmtDate(ate)+"…"; renderOcApi();
+      fetch(OC_API+"?de="+de+"&ate="+ate, { headers:{ "X-Chave":key } }).then(function(r){
+        if (r.status===401 || r.status===403) throw new Error("Chave recusada pela API (HTTP "+r.status+").");
+        if (!r.ok) throw new Error("A API respondeu HTTP "+r.status+".");
+        return r.text();
+      }).then(function(txt){
+        var res = ocApiDias(txt); if (!res.dias.length) throw new Error("A API não trouxe nenhum dia nesse período.");
+        if (!db) throw new Error("Sem conexão com o banco.");
+        return Promise.all(res.dias.map(function(d){ return db.collection("ocupacaoDia").doc(ocIdDia(d.base, d.data)).set({ base:d.base, data:d.data, items:d.items, sourceFileName:"API estoque-promax", importedAt:new Date().toISOString() }); })).then(function(){ return res; });
+      }).then(function(res){ A.busy = false; A.msg = "Pronto: "+res.dias.length+" dia(s)/filial gravado(s) ("+fmtInt(res.linhas)+" linhas)."; renderOcApi(); scheduleRender(); })
+        .catch(function(e){ A.busy = false; var m = (e && e.message) || String(e); if (/Failed to fetch|NetworkError|Load failed/i.test(m)) m = "Não consegui falar com a API. Possíveis causas: esta página é o artifact do claude.ai (que bloqueia chamadas externas) — use o site gestaoshelf.cobeb.ia.br; a API não libera acesso a partir do navegador (CORS); ou a rede da empresa está bloqueando."; A.msg = m; renderOcApi(); });
+    });
+  }
+
   function renderOcOcupacao(){
+    renderOcApi();
     var host = document.getElementById("ocOcupHost"); if (!host) return;
     var V = state.ocView, bs = V.base==="todas" ? BASES : [V.base], met = V.metrica, un = met==="pal" ? "paletes" : "HL";
     var serie = ocSerie(bs, V.mkt);
