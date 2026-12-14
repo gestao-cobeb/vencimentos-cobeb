@@ -1,0 +1,6 @@
+# Dados reais e segredos ficam fora do Git (repositório público)
+referencia_local/
+*.local.json
+index_com_dados*.html
+.env
+.env.*
